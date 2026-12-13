@@ -36,7 +36,8 @@
   #maquinas { margin-left: auto; display: -webkit-flex; display: flex; }
   .maq { margin-left: 12px; padding: 8px 14px; background: #262f55; border-radius: 12px; text-align: right; }
   .maq .n { font-size: 13px; color: #a4abc4; }
-  .maq .h { font-size: 22px; font-weight: 300; }
+  .maq .h { font-size: 22px; font-weight: 300; white-space: nowrap; }
+  .maq .n { white-space: nowrap; }
   .maq .f { font-size: 12px; color: #7fc4ff; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* Corpo */
@@ -114,6 +115,37 @@
             margin-right: 8px; vertical-align: top; -webkit-user-select: text; user-select: text; }
   .preco { color: #FF7A45; } .pago { color: #8fe0ae; }
   #entrada { width: 100%; padding: 14px; font-size: 18px; border-radius: 10px; border: 1px solid #2e3760; background: #12172a; color: #eef0f8; margin: 12px 0; -webkit-user-select: text; user-select: text; }
+
+  /* iPad em pé: a faixa de cima ganha uma segunda linha para as impressoras, os pedidos ficam em cima
+     e estoque, manutenção e dica dividem a parte de baixo. */
+  @media (orientation: portrait) {
+    #topo { -webkit-flex-wrap: wrap; flex-wrap: wrap; padding: 10px 14px; }
+    .marca { width: 50px; height: 43px; margin-right: 10px; }
+    #hora { font-size: 50px; }
+    #data { font-size: 14px; }
+    #clima { margin-left: 14px; padding-left: 14px; }
+    #umid { margin-left: 14px; }
+    #comodo { margin-left: 4px; padding: 4px 8px; }
+    #cond, #umid .r, #comodo .r { font-size: 13px; }
+    #temp, #umid .v, #comodo .v { font-size: 28px; }
+    #maquinas { margin-left: 0; margin-top: 10px; width: 100%; }
+    .maq { -webkit-flex: 1; flex: 1; min-width: 0; margin-left: 0; margin-right: 10px; padding: 8px 14px; text-align: left;
+           display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; }
+    .maq:last-child { margin-right: 0; }
+    .maq .n { font-size: 15px; color: #eef0f8; font-weight: 600; }
+    .maq .h { font-size: 18px; margin-left: 10px; color: #a4abc4; }
+    .maq .f { font-size: 14px; margin-left: auto; padding-left: 10px; max-width: 60%; }
+    #corpo { -webkit-flex-direction: column; flex-direction: column; }
+    #pedidos { margin-right: 0; margin-bottom: 12px; }
+    #lado { display: block; position: relative; width: auto; height: 330px; }
+    #estoque { position: absolute; left: 0; top: 0; bottom: 0; right: 372px; margin: 0; }
+    #manut { position: absolute; right: 0; top: 0; width: 360px; height: 198px; max-height: none; margin: 0; }
+    #dica { position: absolute; right: 0; bottom: 0; width: 360px; height: 120px; overflow: hidden; }
+    #dicatxt { font-size: 14px; line-height: 1.35; }
+    #janela { left: 12px; right: 12px; width: auto; margin-left: 0; }
+    #janela.pequena { left: 50%; right: auto; width: 520px; margin-left: -260px; }
+    #jfoto { width: 250px; margin-right: 16px; }
+  }
 </style>
 </head>
 <body>
@@ -141,7 +173,7 @@
 </div>
 <div id="fundo"><div id="janela"></div></div>
 
-<script src="config.js?v=6"></script>
+<script src="config.js?v=7"></script>
 <script>
 /* ===================== CONFIGURAÇÃO ===================== */
 var LIGADO = typeof P3D !== 'undefined';   // sem o config.js ao lado, roda em modo demonstração
@@ -522,7 +554,7 @@ function demo(q) {
 }
 
 /* ---------- Erros aparecem na tela (o iPad não tem console à mão) ---------- */
-var VERSAO = 'v6';
+var VERSAO = 'v7';
 window.onerror = function (msg, arq, linha) {
   el('aviso').innerHTML = 'Erro (' + VERSAO + '): ' + texto(msg) + ' · linha ' + linha;
   return false;
@@ -540,10 +572,30 @@ setInterval(relogio, 5000);
 setInterval(carregarClima, 30 * 60 * 1000);
 setInterval(function () { if (estado.token || !LIGADO) { carregar(); } }, CONFIG.atualizaSegundos * 1000);
 setInterval(function () { estado.dicaN++; dica(); }, CONFIG.trocaDicaSegundos * 1000);
+// Recarrega buscando a página nova (o endereço muda a cada vez, então o Safari não usa a cópia guardada).
+function recarregar() {
+  location.replace(location.pathname + '?' + (estado.token ? 'c=' + encodeURIComponent(estado.token) + '&' : '') + 'r=' + new Date().getTime());
+}
+// Atualização sozinha: a cada 5 minutos confere se saiu versão nova do painel e, se saiu, recarrega.
+function conferirVersao() {
+  var x = new XMLHttpRequest();
+  x.open('GET', 'versao.txt?t=' + new Date().getTime(), true);
+  x.timeout = 15000;
+  x.onload = function () {
+    var nova = String(x.responseText || '').replace(/\s/g, ''), antes = lembrar('p3d_tentou').split('|');
+    if (x.status !== 200 || !/^v\d+$/.test(nova) || nova === VERSAO || estado.aberto !== null) { return; }
+    // Se já tentou esta versão há menos de 30 minutos e a página antiga voltou, espera antes de tentar de novo.
+    if (antes[0] === nova && new Date().getTime() - (+antes[1] || 0) < 30 * 60 * 1000) { return; }
+    guardar('p3d_tentou', nova + '|' + new Date().getTime());
+    recarregar();
+  };
+  x.send();
+}
+if (LIGADO) { setInterval(conferirVersao, 5 * 60 * 1000); setTimeout(conferirVersao, 20000); }
 // Recarrega de madrugada para o Safari antigo não acumular memória.
 setInterval(function () {
   var d = new Date();
-  if (d.getHours() === 4 && d.getMinutes() < 5 && estado.aberto === null) { location.reload(); }
+  if (d.getHours() === 4 && d.getMinutes() < 5 && estado.aberto === null) { recarregar(); }
 }, 5 * 60 * 1000);
 </script>
 </body>
