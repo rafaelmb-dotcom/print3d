@@ -5,36 +5,41 @@
 <title>Gestão · Imprima Aí 3D</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&display=swap">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 20px; background: #10151c; color: #eef2f6;
+  body { margin: 0; padding: 20px; background: #12172a; color: #eef0f8;
          font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 15px; }
   .caixa { max-width: 1100px; margin: 0 auto; }
   h1 { font-size: 22px; margin: 0 0 14px; }
-  .sub { color: #6f8196; font-size: 14px; margin: 0 0 14px; line-height: 1.5; }
+  h1.logo { font-family: 'Baloo 2', -apple-system, 'Segoe UI', sans-serif; font-weight: 800; font-size: 28px; display: flex; align-items: center; }
+  h1.logo .marca { width: 46px; height: 40px; margin-right: 10px; }
+  h1.logo .ai { color: #FF7A45; margin: 0 6px; }
+  h1.logo small { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 14px; font-weight: 500; color: #a4abc4; margin-left: 14px; }
+  .sub { color: #7f88a8; font-size: 14px; margin: 0 0 14px; line-height: 1.5; }
   #abas { margin-bottom: 16px; }
-  .aba { display: inline-block; padding: 9px 16px; margin: 0 6px 6px 0; border-radius: 10px; background: #1a222d; cursor: pointer; }
-  .aba.ativa { background: #ffd479; color: #10151c; font-weight: 600; }
+  .aba { display: inline-block; padding: 9px 16px; margin: 0 6px 6px 0; border-radius: 10px; background: #1c2340; cursor: pointer; }
+  .aba.ativa { background: #FF7A45; color: #12172a; font-weight: 600; }
   table { width: 100%; border-collapse: collapse; }
-  th { text-align: left; font-size: 12px; color: #6f8196; text-transform: uppercase; letter-spacing: 1px; padding: 6px 6px; font-weight: 600; }
+  th { text-align: left; font-size: 12px; color: #7f88a8; text-transform: uppercase; letter-spacing: 1px; padding: 6px 6px; font-weight: 600; }
   td { padding: 4px 6px; vertical-align: top; }
   tr.novo td { padding-bottom: 14px; }
-  input, select, textarea { width: 100%; padding: 8px 9px; font-size: 14px; color: #eef2f6; background: #1a222d;
-          border: 1px solid #2c3948; border-radius: 8px; font-family: inherit; }
+  input, select, textarea { width: 100%; padding: 8px 9px; font-size: 14px; color: #eef0f8; background: #1c2340;
+          border: 1px solid #2e3760; border-radius: 8px; font-family: inherit; }
   textarea { min-height: 38px; resize: vertical; }
   input.curto { width: 90px; }
-  button { padding: 8px 12px; font-size: 14px; border: 0; border-radius: 8px; background: #232e3c; color: #cfd9e3; cursor: pointer; white-space: nowrap; }
-  button.ok { background: #ffd479; color: #10151c; font-weight: 600; }
+  button { padding: 8px 12px; font-size: 14px; border: 0; border-radius: 8px; background: #262f55; color: #d6daeb; cursor: pointer; white-space: nowrap; }
+  button.ok { background: #FF7A45; color: #12172a; font-weight: 600; }
   button.perigo { background: #3d1d1d; color: #ff9b9b; }
   .acoes { white-space: nowrap; width: 1%; }
-  .fixo { color: #9fb0c2; white-space: nowrap; padding-top: 12px; }
-  .amostra { display: inline-block; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #3a4757; vertical-align: middle; margin-top: 6px; }
+  .fixo { color: #a4abc4; white-space: nowrap; padding-top: 12px; }
+  .amostra { display: inline-block; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #3b4573; vertical-align: middle; margin-top: 6px; }
   #msg { position: fixed; right: 20px; bottom: 20px; padding: 12px 16px; border-radius: 10px; display: none; max-width: 420px; }
   #msg.ok { display: block; background: #173826; color: #8fe0ae; }
   #msg.erro { display: block; background: #3d1d1d; color: #ff9b9b; }
-  .cartao { background: #1a222d; border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; max-width: 640px; }
-  .cartao label { display: block; color: #9fb0c2; font-size: 13px; margin: 10px 0 5px; }
-  .cartao input { background: #10151c; }
+  .cartao { background: #1c2340; border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; max-width: 640px; }
+  .cartao label { display: block; color: #a4abc4; font-size: 13px; margin: 10px 0 5px; }
+  .cartao input { background: #12172a; }
   a { color: #7fc4ff; word-break: break-all; }
   #entrada { max-width: 420px; display: none; }
 </style>
@@ -42,21 +47,21 @@
 <body>
 <div class="caixa">
   <div id="entrada">
-    <h1>Gestão · Imprima Aí 3D</h1>
+    <h1 class="logo"><svg class="marca" viewBox="150 16 200 170" aria-hidden="true"><path d="M270 30 L330.6 65 L330.6 135 L270 170 L209.4 135 L209.4 65 Z" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"></path><path d="M209.4 65 L270 100 L330.6 65 M270 100 L270 170" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"></path><path d="M165 142 C182 128 196 131 209.4 135 L270 170" fill="none" stroke="#FF7A45" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"></path></svg>Imprima <span class="ai">Aí</span> 3D<small>Gestão</small></h1>
     <p class="sub">Digite o código do painel. Ele fica salvo neste computador.</p>
     <input id="codigo" type="text" autocomplete="off" placeholder="Código do painel">
     <p><button id="entrar" class="ok">Entrar</button></p>
     <p id="msgEntrada" class="sub" style="color:#ff9b9b"></p>
   </div>
   <div id="app" style="display:none">
-    <h1>Gestão · Imprima Aí 3D</h1>
+    <h1 class="logo"><svg class="marca" viewBox="150 16 200 170" aria-hidden="true"><path d="M270 30 L330.6 65 L330.6 135 L270 170 L209.4 135 L209.4 65 Z" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"></path><path d="M209.4 65 L270 100 L330.6 65 M270 100 L270 170" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"></path><path d="M165 142 C182 128 196 131 209.4 135 L270 170" fill="none" stroke="#FF7A45" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"></path></svg>Imprima <span class="ai">Aí</span> 3D<small>Gestão</small></h1>
     <div id="abas"></div>
     <div id="conteudo"></div>
   </div>
 </div>
 <div id="msg"></div>
 
-<script src="config.js?v=4"></script>
+<script src="config.js?v=5"></script>
 <script>
   var codigo = '', dados = null, aba = 'estoque';
   var CORES = { preto: '#111111', branco: '#f5f5f5', cinza: '#8a8f98', prata: '#c0c5cc', vermelho: '#d63333',
@@ -68,8 +73,9 @@
   var DEF = {
     estoque: { ajuda: 'Cores que aparecem no painel, agrupadas por tipo. O campo Hex é opcional: sem ele, a cor é deduzida do nome.',
       campos: [['tipo', 'Tipo', 'texto'], ['cor', 'Cor', 'texto'], ['hex', 'Hex', 'curto'], ['rolos', 'Rolos', 'numero'], ['obs', 'Observação', 'texto']] },
-    manutencao: { ajuda: 'A contagem usa as horas de uso da impressora. "Feita com" é a leitura de horas da impressora na última vez que a tarefa foi feita.',
-      campos: [['impressora', 'Impressora', 'impressora'], ['tarefa', 'Tarefa', 'texto'], ['cada_horas', 'A cada (h)', 'numero'], ['feita_horas', 'Feita com (h)', 'numero']] },
+    manutencao: { ajuda: 'Use o intervalo em dias (calendário) ou em horas de máquina; preencha só um dos dois. Ao tocar na tarefa no painel e marcar "Feita", a contagem recomeça.',
+      campos: [['impressora', 'Impressora', 'impressora'], ['tarefa', 'Tarefa', 'longo'], ['cada_dias', 'A cada (dias)', 'numero'], ['feita_em', 'Feita em', 'data'],
+               ['cada_horas', 'ou a cada (h)', 'numero'], ['feita_horas', 'Feita com (h)', 'numero']] },
     impressoras: { ajuda: 'As horas sobem sozinhas quando um pedido é marcado como Pronto. Ajuste aqui para acertar com o contador real da máquina.',
       campos: [['nome', 'Nome', 'texto'], ['horas', 'Horas de uso', 'numero']] },
     dicas: { ajuda: 'Frases que se alternam no rodapé do painel.', campos: [['texto', 'Dica', 'longo']] },

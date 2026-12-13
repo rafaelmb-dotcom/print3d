@@ -10,31 +10,32 @@
 <style>
   /* Feito para o Safari do iOS 12: sem "gap" em flexbox e sem recursos novos de CSS/JS. */
   * { -webkit-box-sizing: border-box; box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; height: 100%; background: #10151c; color: #eef2f6; overflow: hidden;
+  html, body { margin: 0; padding: 0; height: 100%; background: #12172a; color: #eef0f8; overflow: hidden;
     font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
     -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
   #tela { height: 100%; padding: 12px; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
-  .bloco { background: #1a222d; border-radius: 14px; }
-  h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #6f8196; text-transform: uppercase; letter-spacing: 2px; }
+  .bloco { background: #1c2340; border-radius: 14px; }
+  h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #7f88a8; text-transform: uppercase; letter-spacing: 2px; }
 
   /* Faixa de cima */
   #topo { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 10px 18px; margin-bottom: 12px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  .marca { width: 58px; height: 50px; margin-right: 14px; -webkit-flex-shrink: 0; flex-shrink: 0; }
   #hora { font-size: 58px; font-weight: 200; line-height: 1; letter-spacing: -1px; }
-  #data { font-size: 15px; color: #9fb0c2; margin-top: 3px; }
-  #clima { margin-left: 28px; padding-left: 28px; border-left: 1px solid #2c3948; }
+  #data { font-size: 15px; color: #a4abc4; margin-top: 3px; }
+  #clima { margin-left: 20px; padding-left: 20px; border-left: 1px solid #2e3760; }
   #temp { font-size: 30px; font-weight: 300; line-height: 1.1; }
-  #cond { font-size: 14px; color: #9fb0c2; }
-  #umid { margin-left: 24px; }
+  #cond { font-size: 14px; color: #a4abc4; }
+  #umid { margin-left: 18px; }
   #umid .v { font-size: 30px; font-weight: 300; line-height: 1.1; }
-  #umid .r { font-size: 14px; color: #9fb0c2; }
+  #umid .r { font-size: 14px; color: #a4abc4; }
   #umid.alta .v, #comodo.alta .v { color: #ffb86b; }
-  #comodo { margin-left: 16px; padding: 4px 10px; border-radius: 10px; }
+  #comodo { margin-left: 8px; padding: 4px 10px; border-radius: 10px; }
   #comodo .v { font-size: 30px; font-weight: 300; line-height: 1.1; }
-  #comodo .r { font-size: 14px; color: #9fb0c2; }
-  #comodo:active { background: #2c3948; }
+  #comodo .r { font-size: 14px; color: #a4abc4; }
+  #comodo:active { background: #2e3760; }
   #maquinas { margin-left: auto; display: -webkit-flex; display: flex; }
-  .maq { margin-left: 12px; padding: 8px 14px; background: #232e3c; border-radius: 12px; text-align: right; }
-  .maq .n { font-size: 13px; color: #9fb0c2; }
+  .maq { margin-left: 12px; padding: 8px 14px; background: #262f55; border-radius: 12px; text-align: right; }
+  .maq .n { font-size: 13px; color: #a4abc4; }
   .maq .h { font-size: 22px; font-weight: 300; }
   .maq .f { font-size: 12px; color: #7fc4ff; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -42,80 +43,81 @@
   #corpo { -webkit-flex: 1; flex: 1; min-height: 0; display: -webkit-flex; display: flex; }
   #pedidos { -webkit-flex: 1; flex: 1; min-width: 0; padding: 14px 6px 6px 16px; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; margin-right: 12px; }
   #cabped { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; padding-right: 10px; }
-  #situacao { margin-left: auto; font-size: 12px; color: #4d5c6e; }
+  #situacao { margin-left: auto; font-size: 12px; color: #59628a; }
   #aviso { font-size: 13px; color: #e0a84a; margin-bottom: 4px; }
   #lista { -webkit-flex: 1; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 10px; }
   .grupo { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin: 10px 0 6px; }
   .g-Alta { color: #ff8a8a; } .g-Normal { color: #7fc4ff; } .g-Baixa { color: #8794a3; }
-  .ped { display: -webkit-flex; display: flex; -webkit-align-items: stretch; align-items: stretch; background: #212b38; border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+  .ped { display: -webkit-flex; display: flex; -webkit-align-items: stretch; align-items: stretch; background: #232b4d; border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
   .ped .faixa { width: 6px; -webkit-flex-shrink: 0; flex-shrink: 0; }
   .p-Alta .faixa { background: #ff6b6b; } .p-Normal .faixa { background: #4ea3e6; } .p-Baixa .faixa { background: #55616f; }
   .ped .miolo { -webkit-flex: 1; flex: 1; min-width: 0; padding: 9px 12px; }
-  .ped .l1 { font-size: 13px; color: #9fb0c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ped .l1 { font-size: 13px; color: #a4abc4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ped .l2 { font-size: 19px; line-height: 1.25; margin: 2px 0 6px; max-height: 48px; overflow: hidden; }
-  .pilula { display: inline-block; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: #2c3948; color: #cfd9e3; }
+  .pilula { display: inline-block; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: #2e3760; color: #d6daeb; }
   .s-Novo { background: #3a3350; color: #c9b8ff; }
-  .s-Orcamento { background: #3d3520; color: #ffd479; }
+  .s-Orcamento { background: #3d3520; color: #FF7A45; }
   .s-Modelar { background: #40291f; color: #ffb38a; }
   .s-Fila { background: #1f3346; color: #8fcbff; }
   .s-Producao { background: #173826; color: #8fe0ae; }
-  .s-Pronto { background: #2a3440; color: #9fb0c2; }
-  .extra { font-size: 13px; color: #9fb0c2; margin-left: 8px; }
-  .setas { width: 54px; -webkit-flex-shrink: 0; flex-shrink: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; border-left: 1px solid #2c3948; }
-  .seta { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; font-size: 18px; color: #9fb0c2; }
-  .seta:first-child { border-bottom: 1px solid #2c3948; }
-  .seta:active, .bt:active, .ped .miolo:active, .man:active { background: #2c3948; }
+  .s-Pronto { background: #2a3440; color: #a4abc4; }
+  .extra { font-size: 13px; color: #a4abc4; margin-left: 8px; }
+  .setas { width: 54px; -webkit-flex-shrink: 0; flex-shrink: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; border-left: 1px solid #2e3760; }
+  .seta { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; font-size: 18px; color: #a4abc4; }
+  .seta:first-child { border-bottom: 1px solid #2e3760; }
+  .seta:active, .bt:active, .ped .miolo:active, .man:active { background: #2e3760; }
   /* No Safari do iOS, um toque só vira "click" em elementos comuns se eles tiverem cursor: pointer. */
   .seta, .bt, .ped .miolo, .man, #comodo, #fechar, #fundo { cursor: pointer; }
-  #vazio { color: #6f8196; font-size: 18px; margin-top: 20px; }
+  #vazio { color: #7f88a8; font-size: 18px; margin-top: 20px; }
 
   /* Coluna lateral */
   #lado { width: 318px; -webkit-flex-shrink: 0; flex-shrink: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
   #estoque { -webkit-flex: 1; flex: 1; min-height: 0; padding: 14px 16px; margin-bottom: 12px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .tipo { font-size: 15px; font-weight: 600; margin: 8px 0 6px; }
   .cor { display: inline-block; vertical-align: top; width: 66px; margin: 0 4px 8px 0; text-align: center; }
-  .cor .bola { width: 34px; height: 34px; border-radius: 50%; margin: 0 auto 3px; border: 2px solid #3a4757; position: relative; }
-  .cor .qtd { position: absolute; right: -8px; bottom: -4px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: #10151c; color: #eef2f6; font-size: 11px; line-height: 18px; }
-  .cor .nm { font-size: 11px; color: #9fb0c2; line-height: 1.2; }
+  .cor .bola { width: 34px; height: 34px; border-radius: 50%; margin: 0 auto 3px; border: 2px solid #3b4573; position: relative; }
+  .cor .qtd { position: absolute; right: -8px; bottom: -4px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: #12172a; color: #eef0f8; font-size: 11px; line-height: 18px; }
+  .cor .nm { font-size: 11px; color: #a4abc4; line-height: 1.2; }
   .cor.zero { opacity: .35; }
   #manut { padding: 14px 16px; margin-bottom: 12px; max-height: 190px; overflow-y: auto; -webkit-overflow-scrolling: touch; -webkit-flex-shrink: 0; flex-shrink: 0; }
-  .man { display: -webkit-flex; display: flex; padding: 6px 4px; border-bottom: 1px solid #263140; border-radius: 6px; font-size: 14px; }
+  .man { display: -webkit-flex; display: flex; padding: 6px 4px; border-bottom: 1px solid #2a3358; border-radius: 6px; font-size: 14px; }
   .man .t { -webkit-flex: 1; flex: 1; min-width: 0; padding-right: 8px; }
-  .man .t span { color: #6f8196; }
-  .man .q { white-space: nowrap; color: #9fb0c2; }
-  .man.perto .q { color: #ffd479; } .man.vencida .q { color: #ff8a8a; font-weight: 600; }
+  .man .t span { color: #7f88a8; }
+  .man .q { white-space: nowrap; color: #a4abc4; }
+  .man.perto .q { color: #FF7A45; } .man.vencida .q { color: #ff8a8a; font-weight: 600; }
   #dica { padding: 14px 16px; -webkit-flex-shrink: 0; flex-shrink: 0; }
-  #dicatxt { font-size: 15px; line-height: 1.4; color: #cfd9e3; min-height: 42px; }
+  #dicatxt { font-size: 15px; line-height: 1.4; color: #d6daeb; min-height: 42px; }
 
   /* Janelas */
   #fundo { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(8,11,15,.78); z-index: 10; }
-  #janela { position: absolute; top: 24px; bottom: 24px; left: 50%; width: 760px; margin-left: -380px; background: #1a222d; border-radius: 18px; padding: 20px 22px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #janela { position: absolute; top: 24px; bottom: 24px; left: 50%; width: 760px; margin-left: -380px; background: #1c2340; border-radius: 18px; padding: 20px 22px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   #janela.pequena { top: 50%; bottom: auto; margin-top: -130px; width: 520px; margin-left: -260px; }
   #jtitulo { font-size: 24px; line-height: 1.25; margin: 2px 60px 4px 0; }
-  #jsub { font-size: 14px; color: #9fb0c2; margin-bottom: 4px; }
-  #fechar { position: absolute; top: 14px; right: 16px; width: 44px; height: 44px; border-radius: 22px; background: #2c3948; text-align: center; line-height: 44px; font-size: 22px; }
+  #jsub { font-size: 14px; color: #a4abc4; margin-bottom: 4px; }
+  #fechar { position: absolute; top: 14px; right: 16px; width: 44px; height: 44px; border-radius: 22px; background: #2e3760; text-align: center; line-height: 44px; font-size: 22px; }
   #jcorpo { display: -webkit-flex; display: flex; margin-top: 12px; }
   #jfoto { width: 300px; -webkit-flex-shrink: 0; flex-shrink: 0; margin-right: 20px; }
   #jfoto img { width: 100%; border-radius: 12px; display: block; }
-  #jfoto .semfoto { height: 190px; border-radius: 12px; background: #212b38; color: #6f8196; font-size: 14px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; text-align: center; padding: 16px; }
-  #jdados { font-size: 14px; color: #9fb0c2; line-height: 1.6; margin-top: 10px; }
-  #jdados b { color: #eef2f6; font-weight: 500; }
+  #jfoto .semfoto { height: 190px; border-radius: 12px; background: #232b4d; color: #7f88a8; font-size: 14px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; text-align: center; padding: 16px; }
+  #jdados { font-size: 14px; color: #a4abc4; line-height: 1.6; margin-top: 10px; }
+  #jdados b { color: #eef0f8; font-weight: 500; }
   #jacoes { -webkit-flex: 1; flex: 1; min-width: 0; }
-  .rot { font-size: 12px; color: #6f8196; text-transform: uppercase; letter-spacing: 1px; margin: 12px 0 6px; }
+  .rot { font-size: 12px; color: #7f88a8; text-transform: uppercase; letter-spacing: 1px; margin: 12px 0 6px; }
   .rot:first-child { margin-top: 0; }
-  .bt { display: inline-block; padding: 10px 14px; margin: 0 6px 6px 0; border-radius: 10px; background: #232e3c; font-size: 15px; }
-  .bt.ativo { background: #ffd479; color: #10151c; font-weight: 600; }
+  .bt { display: inline-block; padding: 10px 14px; margin: 0 6px 6px 0; border-radius: 10px; background: #262f55; font-size: 15px; }
+  .bt.ativo { background: #FF7A45; color: #12172a; font-weight: 600; }
   .bt.grande { padding: 14px 22px; font-size: 17px; }
   #jhoras { display: inline-block; min-width: 74px; font-size: 20px; }
-  #jpreco { width: 130px; padding: 10px; font-size: 18px; border-radius: 10px; border: 1px solid #2c3948; background: #10151c; color: #eef2f6;
+  #jpreco { width: 130px; padding: 10px; font-size: 18px; border-radius: 10px; border: 1px solid #2e3760; background: #12172a; color: #eef0f8;
             margin-right: 8px; vertical-align: top; -webkit-user-select: text; user-select: text; }
-  .preco { color: #ffd479; } .pago { color: #8fe0ae; }
-  #entrada { width: 100%; padding: 14px; font-size: 18px; border-radius: 10px; border: 1px solid #2c3948; background: #10151c; color: #eef2f6; margin: 12px 0; -webkit-user-select: text; user-select: text; }
+  .preco { color: #FF7A45; } .pago { color: #8fe0ae; }
+  #entrada { width: 100%; padding: 14px; font-size: 18px; border-radius: 10px; border: 1px solid #2e3760; background: #12172a; color: #eef0f8; margin: 12px 0; -webkit-user-select: text; user-select: text; }
 </style>
 </head>
 <body>
 <div id="tela">
   <div id="topo" class="bloco">
+    <svg class="marca" viewBox="150 16 200 170" aria-hidden="true"><path d="M270 30 L330.6 65 L330.6 135 L270 170 L209.4 135 L209.4 65 Z" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"></path><path d="M209.4 65 L270 100 L330.6 65 M270 100 L270 170" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"></path><path d="M165 142 C182 128 196 131 209.4 135 L270 170" fill="none" stroke="#FF7A45" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"></path></svg>
     <div><div id="hora">--:--</div><div id="data">&nbsp;</div></div>
     <div id="clima"><div id="temp">--°</div><div id="cond">Carregando…</div></div>
     <div id="umid"><div class="v">--%</div><div class="r">umidade externa</div></div>
@@ -137,7 +139,7 @@
 </div>
 <div id="fundo"><div id="janela"></div></div>
 
-<script src="config.js?v=4"></script>
+<script src="config.js?v=5"></script>
 <script>
 /* ===================== CONFIGURAÇÃO ===================== */
 var LIGADO = typeof P3D !== 'undefined';   // sem o config.js ao lado, roda em modo demonstração
@@ -250,7 +252,7 @@ function pedido(id) {
   return null;
 }
 function desenhar() {
-  var d = estado.dados, h = '', i, p, grupo = '', emProd = {}, m, tipos = [], porTipo = {}, c, cor, cls;
+  var d = estado.dados, h = '', i, p, grupo = '', emProd = {}, m, tipos = [], porTipo = {}, c, cor, cls, quando;
 
   // Pedidos
   for (i = 0; i < d.pedidos.length; i++) {
@@ -305,17 +307,24 @@ function desenhar() {
            '<div class="qtd">' + String(c.rolos).replace('.', ',') + '</div></div><div class="nm">' + texto(c.cor) + '</div></div>';
     }
   }
-  el('cores').innerHTML = h || '<div style="color:#6f8196;font-size:14px">Lance as cores na aba Estoque da planilha.</div>';
+  el('cores').innerHTML = h || '<div style="color:#7f88a8;font-size:14px">Lance as cores na aba Estoque da planilha.</div>';
 
-  // Manutenção
+  // Manutenção: a mais próxima primeiro
+  d.manutencao.sort(function (a, b) { return a.falta - b.falta; });
   h = '';
   for (i = 0; i < d.manutencao.length; i++) {
     m = d.manutencao[i];
-    cls = m.falta <= 0 ? ' vencida' : (m.falta <= m.cada * 0.15 ? ' perto' : '');
+    if (m.unidade === 'd') {
+      cls = m.falta < 0 ? ' vencida' : (m.falta <= 1 ? ' perto' : '');
+      quando = m.falta < 0 ? 'vencida' : (m.falta === 0 ? 'hoje' : (m.falta === 1 ? 'amanhã' : 'em ' + m.falta + ' dias'));
+    } else {
+      cls = m.falta <= 0 ? ' vencida' : (m.falta <= m.cada * 0.15 ? ' perto' : '');
+      quando = m.falta <= 0 ? 'vencida' : 'em ' + horasTxt(m.falta);
+    }
     h += '<div class="man' + cls + '" data-man="' + m.linha + '"><div class="t">' + texto(m.tarefa) + ' <span>' + texto(m.impressora) + '</span></div>' +
-         '<div class="q">' + (m.falta <= 0 ? 'vencida' : 'em ' + horasTxt(m.falta)) + '</div></div>';
+         '<div class="q">' + quando + '</div></div>';
   }
-  el('mlista').innerHTML = h || '<div style="color:#6f8196;font-size:14px">Nenhuma manutenção cadastrada.</div>';
+  el('mlista').innerHTML = h || '<div style="color:#7f88a8;font-size:14px">Nenhuma manutenção cadastrada.</div>';
 
   dica();
 }
@@ -377,7 +386,7 @@ function confirmarManutencao(linha) {
   if (!m) { return; }
   el('janela').className = 'pequena';
   el('janela').innerHTML = '<div id="jsub">' + texto(m.impressora) + '</div><div id="jtitulo">' + texto(m.tarefa) + '</div>' +
-    '<div style="color:#9fb0c2;margin:8px 0 18px">Marcar como feita agora? A contagem recomeça do zero.</div>' +
+    '<div style="color:#a4abc4;margin:8px 0 18px">Marcar como feita agora? A contagem recomeça do zero.</div>' +
     '<div class="bt grande ativo" data-manok="' + m.linha + '">Feita</div><div class="bt grande" data-fechar="1">Cancelar</div>';
   el('fundo').style.display = 'block';
 }
@@ -396,7 +405,7 @@ function anotarUmidade() {
 function pedirCodigo(msg) {
   el('janela').className = 'pequena';
   el('janela').innerHTML = '<div id="jtitulo">Código do painel</div>' +
-    '<div style="color:#9fb0c2">' + texto(msg || 'Digite o código do painel. Ele fica salvo neste aparelho.') + '</div>' +
+    '<div style="color:#a4abc4">' + texto(msg || 'Digite o código do painel. Ele fica salvo neste aparelho.') + '</div>' +
     '<input id="entrada" type="text" autocapitalize="off" autocorrect="off" autocomplete="off">' +
     '<div class="bt grande ativo" data-codigo="1">Entrar</div>';
   el('fundo').style.display = 'block';
@@ -499,7 +508,7 @@ function demo(q) {
 }
 
 /* ---------- Erros aparecem na tela (o iPad não tem console à mão) ---------- */
-var VERSAO = 'v4';
+var VERSAO = 'v5';
 window.onerror = function (msg, arq, linha) {
   el('aviso').innerHTML = 'Erro (' + VERSAO + '): ' + texto(msg) + ' · linha ' + linha;
   return false;
