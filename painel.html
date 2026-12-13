@@ -98,6 +98,8 @@
   #jcorpo { display: -webkit-flex; display: flex; margin-top: 12px; }
   #jfoto { width: 300px; -webkit-flex-shrink: 0; flex-shrink: 0; margin-right: 20px; }
   #jfoto img { width: 100%; border-radius: 12px; display: block; }
+  #jfoto audio { width: 100%; margin-top: 10px; display: block; }
+  #jfoto .jaud { margin-top: 10px; font-size: 14px; color: #a4abc4; }
   #jfoto .semfoto { height: 190px; border-radius: 12px; background: #232b4d; color: #7f88a8; font-size: 14px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; text-align: center; padding: 16px; }
   #jdados { font-size: 14px; color: #a4abc4; line-height: 1.6; margin-top: 10px; }
   #jdados b { color: #eef0f8; font-weight: 500; }
@@ -139,7 +141,7 @@
 </div>
 <div id="fundo"><div id="janela"></div></div>
 
-<script src="config.js?v=5"></script>
+<script src="config.js?v=6"></script>
 <script>
 /* ===================== CONFIGURAÇÃO ===================== */
 var LIGADO = typeof P3D !== 'undefined';   // sem o config.js ao lado, roda em modo demonstração
@@ -162,7 +164,7 @@ var CORES = { preto: '#111111', branco: '#f5f5f5', cinza: '#8a8f98', prata: '#c0
   azul: '#1f6fd6', verde: '#2fa84f', amarelo: '#f2c81d', laranja: '#f28a1d', rosa: '#f07ab0', roxo: '#7d4fd1',
   marrom: '#7a4a2a', dourado: '#c9a227', bege: '#d9c7a3', transparente: '#dfe9f0', natural: '#e8e1cf' };
 
-var estado = { dados: null, token: '', aberto: null, dicaN: 0, fotos: {} };
+var estado = { dados: null, token: '', aberto: null, dicaN: 0, fotos: {}, audios: {} };
 
 function el(id) { return document.getElementById(id); }
 function dois(n) { return (n < 10 ? '0' : '') + n; }
@@ -220,6 +222,7 @@ function api(q, retorno) {
   else if (q.acao === 'manutencao') { p3dRpc('p3d_manutencao_feita', { p_codigo: c, p_id: +q.linha }, retorno); }
   else if (q.acao === 'umidade') { p3dRpc('p3d_umidade', { p_codigo: c, p_valor: +q.valor }, retorno); }
   else if (q.acao === 'foto') { p3dRpc('p3d_foto', { p_codigo: c, p_id: +q.id }, retorno); }
+  else if (q.acao === 'audio') { p3dRpc('p3d_audio', { p_codigo: c, p_id: +q.id }, retorno); }
 }
 function carregar() {
   api({ acao: 'dados' }, function (r) {
@@ -231,9 +234,8 @@ function carregar() {
     el('aviso').innerHTML = LIGADO ? '' : 'Modo demonstração — dados de exemplo, nada é gravado.';
     el('situacao').innerHTML = 'atualizado às ' + dois(d.getHours()) + ':' + dois(d.getMinutes()) + ' · ' + VERSAO;
     desenhar();
-    // Não redesenha a janela enquanto alguém digita o preço.
-    if (estado.aberto !== null && estado.aberto !== 'umidade' &&
-        !(document.activeElement && document.activeElement.id === 'jpreco')) { abrirPedido(estado.aberto); }
+    // Não redesenha a janela enquanto alguém digita o preço ou escuta o áudio.
+    if (estado.aberto !== null && estado.aberto !== 'umidade' && !janelaOcupada()) { abrirPedido(estado.aberto); }
   });
 }
 function agir(params) {
@@ -268,6 +270,7 @@ function desenhar() {
       (p.impressora ? '<span class="extra">' + texto(p.impressora) + '</span>' : '') +
       (p.prazo ? '<span class="extra">prazo ' + texto(p.prazo) + '</span>' : '') +
       (p.foto ? '<span class="extra">com foto</span>' : '') +
+      (p.audio ? '<span class="extra">com áudio</span>' : '') +
       (p.preco != null ? '<span class="extra preco">R$ ' + Number(p.preco).toFixed(2).replace('.', ',') + '</span>' : '') +
       (p.pago ? '<span class="extra pago">pago</span>' : '') + '</div>' +
       '<div class="setas"><div class="seta" data-mover="cima" data-id="' + p.id + '">▲</div>' +
@@ -355,6 +358,7 @@ function abrirPedido(id) {
     '<div id="jtitulo">' + texto(p.descricao) + '</div>' +
     '<div id="jcorpo"><div id="jfoto">' +
       (p.foto ? (estado.fotos[id] ? '<img src="' + estado.fotos[id] + '">' : '<div class="semfoto">Carregando foto…</div>') : '<div class="semfoto">Sem foto de referência</div>') +
+      (p.audio ? (estado.audios[id] ? '<audio id="jtoc" controls src="' + estado.audios[id] + '"></audio>' : '<div class="jaud">Carregando áudio…</div>') : '') +
       '<div id="jdados">' +
       (p.material ? 'Material / cor: <b>' + texto(p.material) + '</b><br>' : '') +
       (p.qtd ? 'Quantidade: <b>' + texto(p.qtd) + '</b><br>' : '') +
@@ -374,9 +378,19 @@ function abrirPedido(id) {
   el('fundo').style.display = 'block';
   if (p.foto && !estado.fotos[id]) {
     api({ acao: 'foto', id: id }, function (r) {
-      if (r && r.dados) { estado.fotos[id] = r.dados; if (estado.aberto === id) { abrirPedido(id); } }
+      if (r && r.dados) { estado.fotos[id] = r.dados; if (estado.aberto === id && !janelaOcupada()) { abrirPedido(id); } }
     });
   }
+  if (p.audio && !estado.audios[id]) {
+    api({ acao: 'audio', id: id }, function (r) {
+      var url = r && r.dados ? p3dAudioUrl(r.dados) : '';
+      if (url) { estado.audios[id] = url; if (estado.aberto === id && !janelaOcupada()) { abrirPedido(id); } }
+    });
+  }
+}
+function janelaOcupada() {
+  var t = el('jtoc');
+  return (document.activeElement && document.activeElement.id === 'jpreco') || !!(t && !t.paused);
 }
 function fecharJanela() { estado.aberto = null; el('fundo').style.display = 'none'; el('janela').innerHTML = ''; }
 
@@ -496,7 +510,7 @@ function demo(q) {
     for (i = 0; i < DEMO.manutencao.length; i++) { if (String(DEMO.manutencao[i].linha) === String(q.linha)) { DEMO.manutencao[i].ultima = hd[DEMO.manutencao[i].impressora].horas; } }
     return { ok: true };
   }
-  if (q.acao === 'foto') { return { id: q.id, dados: '' }; }
+  if (q.acao === 'foto' || q.acao === 'audio') { return { id: q.id, dados: '' }; }
   if (q.acao === 'umidade') { DEMO.umidade = String(q.valor); DEMO.umidade_em = 'agora'; return { ok: true }; }
   for (i = 0; i < DEMO.manutencao.length; i++) {
     a = DEMO.manutencao[i];
@@ -508,7 +522,7 @@ function demo(q) {
 }
 
 /* ---------- Erros aparecem na tela (o iPad não tem console à mão) ---------- */
-var VERSAO = 'v5';
+var VERSAO = 'v6';
 window.onerror = function (msg, arq, linha) {
   el('aviso').innerHTML = 'Erro (' + VERSAO + '): ' + texto(msg) + ' · linha ' + linha;
   return false;

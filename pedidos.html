@@ -80,8 +80,9 @@
       <input id="cliente">
 
       <label for="descricao">O que deve ser feito</label>
-      <textarea id="descricao" placeholder="Escreva ou grave um áudio. Ex.: chaveiro com o nome Ana, 6 cm"></textarea>
+      <textarea id="descricao" placeholder="Escreva ou grave um áudio (pode ser só o áudio). Ex.: chaveiro com o nome Ana, 6 cm"></textarea>
       <button id="gravar" class="leve mini" type="button">Gravar áudio</button>
+      <div id="audioCx" style="display:none;margin-top:10px"><audio id="audioPrevia" controls style="width:100%"></audio><button id="apagarAudio" class="leve mini" type="button">Apagar áudio</button></div>
       <div id="msgAudio"></div>
 
       <div class="linha">
@@ -124,9 +125,9 @@
   </div>
 </div>
 
-<script src="config.js?v=5"></script>
+<script src="config.js?v=6"></script>
 <script>
-  var codigo = '', fotoDados = '', itens = null;
+  var codigo = '', fotoDados = '', audioDados = '', itens = null;
   function el(id) { return document.getElementById(id); }
   function texto(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function reais(v) { return 'R$ ' + Number(v).toFixed(2).replace('.', ','); }
@@ -147,6 +148,7 @@
     var h = '<div class="ped ' + texto(p.prioridade) + '"><div class="topo"><span>#' + p.id + (p.cliente ? ' · ' + texto(p.cliente) : '') +
       (p.prazo ? ' · prazo ' + texto(p.prazo) : '') + '</span><span class="st">' + texto(p.status) + '</span></div>' +
       '<div class="desc">' + texto(p.descricao) + '</div>';
+    if (p.audio) { h += '<button class="leve mini" data-ouvir="' + p.id + '">Ouvir áudio</button>'; }
     if (p.meu) {
       h += '<div class="valor">' + (p.preco != null ? 'Preço sugerido: <b>' + reais(p.preco) + '</b>' : 'Preço ainda não definido') + '</div>';
       h += p.pago
@@ -213,44 +215,44 @@
     leitor.readAsDataURL(arquivo);
   });
 
-  /* ---------- Áudio: grava, envia para transcrição e coloca o texto no campo ---------- */
+  /* ---------- Áudio: grava no aparelho e segue junto com o pedido ---------- */
   var gravador = null, pedacos = [], fluxo = null;
   function pararFluxo() { if (fluxo) { fluxo.getTracks().forEach(function (t) { t.stop(); }); fluxo = null; } }
-  function transcrever(blob) {
-    var x = new XMLHttpRequest();
-    aviso('msgAudio', 'ok', 'Transcrevendo o áudio…');
-    x.open('POST', P3D.url + '/functions/v1/transcrever', true);
-    x.setRequestHeader('apikey', P3D.chave);
-    x.setRequestHeader('x-codigo', codigo);
-    x.setRequestHeader('Content-Type', blob.type || 'audio/mp4');
-    x.timeout = 60000;
-    x.onload = function () {
-      var r = null;
-      try { r = JSON.parse(x.responseText); } catch (e) {}
-      if (!r || r.erro || !r.texto) { aviso('msgAudio', 'erro', (r && r.erro) || 'Não consegui transcrever. Tente de novo ou escreva.'); return; }
-      el('descricao').value = (el('descricao').value ? el('descricao').value + ' ' : '') + r.texto;
-      aviso('msgAudio', 'ok', 'Texto do áudio adicionado. Confira antes de enviar.');
-    };
-    x.onerror = x.ontimeout = function () { aviso('msgAudio', 'erro', 'Sem conexão para transcrever. Tente de novo ou escreva.'); };
-    x.send(blob);
+  function limparAudio() {
+    audioDados = ''; el('audioCx').style.display = 'none'; el('audioPrevia').removeAttribute('src'); el('msgAudio').className = '';
   }
+  function guardarAudio(blob) {
+    var leitor = new FileReader();
+    leitor.onload = function () {
+      var d = String(leitor.result || '');
+      if (d.indexOf('data:audio/') !== 0) { d = 'data:audio/mp4' + d.substring(d.indexOf(';base64') < 0 ? d.length : d.indexOf(';base64')); }
+      if (d.length > 4000000) { aviso('msgAudio', 'erro', 'Áudio grande demais. Grave um áudio mais curto.'); return; }
+      audioDados = d;
+      el('audioPrevia').src = (window.URL || window.webkitURL).createObjectURL(blob);
+      el('audioCx').style.display = 'block';
+      aviso('msgAudio', 'ok', 'Áudio gravado. Ele vai junto com o pedido.');
+    };
+    leitor.onerror = function () { aviso('msgAudio', 'erro', 'Não consegui guardar o áudio. Tente de novo.'); };
+    leitor.readAsDataURL(blob);
+  }
+  el('apagarAudio').addEventListener('click', limparAudio);
   el('gravar').addEventListener('click', function () {
     var botao = this;
     if (gravador && gravador.state === 'recording') { gravador.stop(); return; }
-    if (!navigator.mediaDevices || !window.MediaRecorder) { aviso('msgAudio', 'erro', 'Este aparelho não grava áudio pelo navegador. Use o microfone do teclado.'); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { aviso('msgAudio', 'erro', 'Este aparelho não grava áudio pelo navegador. Escreva o pedido.'); return; }
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
       fluxo = s; pedacos = [];
-      gravador = new MediaRecorder(s);
+      try { gravador = new MediaRecorder(s, { audioBitsPerSecond: 48000 }); } catch (e) { gravador = new MediaRecorder(s); }
       gravador.ondataavailable = function (e) { if (e.data && e.data.size) { pedacos.push(e.data); } };
       gravador.onstop = function () {
-        var blob = new Blob(pedacos, { type: gravador.mimeType || 'audio/mp4' });
+        var blob = new Blob(pedacos, { type: (gravador.mimeType || 'audio/mp4').split(';')[0] });
         pararFluxo(); botao.className = 'leve mini'; botao.textContent = 'Gravar áudio';
         if (blob.size < 1000) { aviso('msgAudio', 'erro', 'Gravação muito curta.'); return; }
-        transcrever(blob);
+        guardarAudio(blob);
       };
       gravador.start();
-      botao.className = 'mini gravando'; botao.textContent = 'Parar e transcrever';
-      aviso('msgAudio', 'ok', 'Gravando… fale o pedido e toque em "Parar e transcrever".');
+      botao.className = 'mini gravando'; botao.textContent = 'Parar gravação';
+      aviso('msgAudio', 'ok', 'Gravando… fale o pedido e toque em "Parar gravação" (até 2 minutos).');
       setTimeout(function () { if (gravador && gravador.state === 'recording') { gravador.stop(); } }, 120000);
     }).catch(function () { aviso('msgAudio', 'erro', 'Sem permissão para usar o microfone.'); });
   });
@@ -258,13 +260,14 @@
   /* ---------- Envio ---------- */
   el('enviar').addEventListener('click', function () {
     var botao = this;
-    if (!el('descricao').value.replace(/\s/g, '')) { aviso('msg', 'erro', 'Descreva o que deve ser feito.'); return; }
+    if (gravador && gravador.state === 'recording') { aviso('msg', 'erro', 'Pare a gravação antes de enviar.'); return; }
+    if (!el('descricao').value.replace(/\s/g, '') && !audioDados) { aviso('msg', 'erro', 'Escreva ou grave o que deve ser feito.'); return; }
     botao.disabled = true; aviso('msg', 'ok', 'Enviando…');
     // Quem lança é identificado pelo próprio código de acesso.
     p3dRpc('p3d_enviar_pedido', { p_codigo: codigo, p_dados: {
       solicitante: codigo, cliente: el('cliente').value, descricao: el('descricao').value,
       material: el('material').value, qtd: el('qtd').value, prazo: el('prazo').value,
-      prioridade: el('prioridade').value, obs: el('obs').value, foto: fotoDados
+      prioridade: el('prioridade').value, obs: el('obs').value, foto: fotoDados, audio: audioDados
     } }, function (r) {
       botao.disabled = false;
       if (!r) { aviso('msg', 'erro', 'Sem conexão: o pedido não foi enviado. Tente de novo.'); return; }
@@ -272,7 +275,7 @@
       aviso('msg', 'ok', 'Pedido #' + r.id + ' enviado. Acompanhe em "Meus pedidos".');
       el('cliente').value = ''; el('descricao').value = ''; el('material').value = ''; el('qtd').value = 1;
       el('prazo').value = ''; el('obs').value = ''; el('foto').value = ''; el('prioridade').value = 'Normal';
-      fotoDados = ''; el('previa').style.display = 'none'; el('msgAudio').className = '';
+      fotoDados = ''; el('previa').style.display = 'none'; limparAudio();
       carregarLista();
     });
   });
@@ -287,6 +290,16 @@
       el('s-catalogo').style.display = a === 'catalogo' ? 'block' : 'none';
       if (a === 'meus') { carregarLista(); }
       if (a === 'catalogo' && !itens) { carregarCatalogo(); }
+      return;
+    }
+    if (t.getAttribute('data-ouvir')) {
+      t.disabled = true; t.textContent = 'Carregando áudio…';
+      p3dRpc('p3d_audio', { p_codigo: codigo, p_id: +t.getAttribute('data-ouvir') }, function (r) {
+        var url = r && r.dados ? p3dAudioUrl(r.dados) : '', a;
+        if (!url) { t.disabled = false; t.textContent = 'Ouvir áudio'; alert(r && r.erro ? r.erro : 'Não consegui abrir o áudio.'); return; }
+        a = document.createElement('audio'); a.controls = true; a.src = url; a.style.width = '100%'; a.style.marginTop = '8px';
+        t.parentNode.replaceChild(a, t);
+      });
       return;
     }
     if (t.getAttribute('data-pago')) {

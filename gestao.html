@@ -61,7 +61,7 @@
 </div>
 <div id="msg"></div>
 
-<script src="config.js?v=5"></script>
+<script src="config.js?v=6"></script>
 <script>
   var codigo = '', dados = null, aba = 'estoque';
   var CORES = { preto: '#111111', branco: '#f5f5f5', cinza: '#8a8f98', prata: '#c0c5cc', vermelho: '#d63333',
@@ -138,7 +138,8 @@
       l = linhas[i];
       h += '<tr data-id="' + l.id + '">' +
         (aba === 'pedidos' ? '<td class="fixo">#' + l.id + '<br>' + texto(l.criado) + '</td><td class="fixo">' + texto(l.status) + '<br>' + texto(l.prioridade) +
-          '<br>' + (l.pago ? '<span style="color:#8fe0ae">pago ' + texto(l.pago) + '</span>' : 'não pago') + (l.solicitante ? '<br>por ' + texto(l.solicitante) : '') + '</td>' : '') +
+          '<br>' + (l.pago ? '<span style="color:#8fe0ae">pago ' + texto(l.pago) + '</span>' : 'não pago') + (l.solicitante ? '<br>por ' + texto(l.solicitante) : '') +
+          (l.audio ? '<br><button data-ouvir="' + l.id + '">Ouvir áudio</button>' : '') + '</td>' : '') +
         (aba === 'estoque' ? '<td><span class="amostra" style="background:' + corDe(l) + '"></span></td>' : '');
       for (j = 0; j < def.campos.length; j++) { h += '<td>' + campoHtml(def.campos[j], l[def.campos[j][0]]) + '</td>'; }
       h += '<td class="acoes"><button data-salvar="1">Salvar</button> <button class="perigo" data-excluir="1">Excluir</button></td></tr>';
@@ -189,6 +190,16 @@
       p3dRpc('p3d_salvar', { p_codigo: codigo, p_tabela: 'codigos', p_dados: { painel: novoPainel, pedido: el('cPedido').value.replace(/^\s+|\s+$/g, '') } }, function (r) {
         if (!r || r.erro) { aviso('erro', r ? r.erro : 'Sem conexão.'); return; }
         codigo = novoPainel; guardar('p3d_token', codigo); aviso('ok', 'Códigos atualizados.'); carregar();
+      });
+      return;
+    }
+    if (t.getAttribute('data-ouvir')) {
+      t.disabled = true; t.textContent = 'Carregando…';
+      p3dRpc('p3d_audio', { p_codigo: codigo, p_id: +t.getAttribute('data-ouvir') }, function (r) {
+        var url = r && r.dados ? p3dAudioUrl(r.dados) : '', a;
+        if (!url) { t.disabled = false; t.textContent = 'Ouvir áudio'; aviso('erro', 'Não consegui abrir o áudio.'); return; }
+        a = document.createElement('audio'); a.controls = true; a.src = url; a.style.width = '220px'; a.style.marginTop = '6px';
+        t.parentNode.replaceChild(a, t);
       });
       return;
     }
