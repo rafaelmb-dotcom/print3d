@@ -14,7 +14,6 @@
   .caixa { max-width: 560px; margin: 0 auto; }
   h1 { font-size: 22px; margin: 4px 0 4px; }
   .sub { color: #6f8196; font-size: 14px; margin-bottom: 12px; }
-  h2 { font-size: 15px; margin: 30px 0 10px; color: #9fb0c2; text-transform: uppercase; letter-spacing: 1px; }
   label { display: block; margin: 14px 0 6px; color: #9fb0c2; font-size: 14px; }
   input, textarea, select { width: 100%; padding: 12px; font-size: 16px; color: #eef2f6; background: #1a222d;
          border: 1px solid #2c3948; border-radius: 10px; font-family: inherit; }
@@ -23,19 +22,33 @@
   .linha > div { flex: 1; min-width: 0; }
   .linha > div + div { margin-left: 12px; }
   button { width: 100%; margin-top: 22px; padding: 15px; font-size: 17px; font-weight: 600; color: #10151c;
-           background: #ffd479; border: 0; border-radius: 12px; }
+           background: #ffd479; border: 0; border-radius: 12px; cursor: pointer; }
   button[disabled] { opacity: .5; }
   button.leve { background: #232e3c; color: #cfd9e3; margin-top: 10px; font-weight: 500; }
-  #msg { margin-top: 14px; padding: 12px; border-radius: 10px; display: none; }
-  #msg.ok { display: block; background: #173826; color: #8fe0ae; }
-  #msg.erro { display: block; background: #3d1d1d; color: #ff9b9b; }
+  button.mini { width: auto; margin: 8px 8px 0 0; padding: 9px 14px; font-size: 14px; }
+  button.gravando { background: #ff6b6b; color: #fff; }
+  #msg, #msgAudio { margin-top: 12px; padding: 12px; border-radius: 10px; display: none; }
+  #msg.ok, #msgAudio.ok { display: block; background: #173826; color: #8fe0ae; }
+  #msg.erro, #msgAudio.erro { display: block; background: #3d1d1d; color: #ff9b9b; }
   #previa { max-width: 100%; max-height: 220px; margin-top: 10px; border-radius: 10px; display: none; }
+  #abas { display: flex; margin: 10px 0 6px; background: #1a222d; border-radius: 12px; padding: 4px; }
+  .aba { flex: 1; text-align: center; padding: 10px 4px; border-radius: 9px; color: #9fb0c2; font-size: 15px; cursor: pointer; }
+  .aba.ativa { background: #ffd479; color: #10151c; font-weight: 600; }
   .ped { background: #1a222d; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; border-left: 5px solid #4ea3e6; }
   .ped.Alta { border-left-color: #ff6b6b; } .ped.Baixa { border-left-color: #55616f; }
   .ped .topo { display: flex; justify-content: space-between; font-size: 13px; color: #9fb0c2; }
   .ped .desc { margin-top: 4px; }
+  .ped .valor { margin-top: 8px; font-size: 15px; }
+  .ped .valor b { color: #ffd479; }
+  .pago { color: #8fe0ae; font-weight: 600; }
   .st { color: #7fc4ff; font-weight: 600; white-space: nowrap; margin-left: 10px; }
-  .vazio { color: #6f8196; }
+  .vazio { color: #6f8196; padding: 8px 0; }
+  .grupo { font-size: 13px; color: #9fb0c2; text-transform: uppercase; letter-spacing: 1px; margin: 22px 0 8px; }
+  .item { background: #1a222d; border-radius: 12px; padding: 11px 14px; margin-bottom: 8px; }
+  .item .n { font-weight: 600; }
+  .item .t { font-size: 13px; color: #9fb0c2; margin-top: 2px; }
+  .item .f { margin-top: 6px; color: #ffd479; font-weight: 600; }
+  .secao { display: none; }
   #entrada { display: none; }
 </style>
 </head>
@@ -50,91 +63,131 @@
   </div>
 
   <div id="app" style="display:none">
-    <h1>Novo pedido</h1>
-    <div class="sub">Imprima Aí 3D</div>
-
-    <label for="cliente">Cliente</label>
-    <input id="cliente">
-
-    <label for="descricao">O que deve ser feito</label>
-    <textarea id="descricao" placeholder="Ex.: chaveiro com o nome Ana, 6 cm"></textarea>
-
-    <div class="linha">
-      <div><label for="material">Material / cor</label><input id="material" placeholder="Ex.: PLA azul"></div>
-      <div><label for="qtd">Quantidade</label><input id="qtd" type="number" min="1" value="1"></div>
+    <h1>Imprima Aí 3D</h1>
+    <div id="abas">
+      <div class="aba ativa" data-aba="novo">Novo pedido</div>
+      <div class="aba" data-aba="meus">Meus pedidos</div>
+      <div class="aba" data-aba="catalogo">Catálogo</div>
     </div>
 
-    <div class="linha">
-      <div><label for="prazo">Prazo</label><input id="prazo" type="date"></div>
-      <div><label for="prioridade">Prioridade</label>
-        <select id="prioridade"><option>Normal</option><option>Alta</option><option>Baixa</option></select></div>
+    <div id="s-novo" class="secao" style="display:block">
+      <label for="cliente">Cliente</label>
+      <input id="cliente">
+
+      <label for="descricao">O que deve ser feito</label>
+      <textarea id="descricao" placeholder="Escreva ou grave um áudio. Ex.: chaveiro com o nome Ana, 6 cm"></textarea>
+      <button id="gravar" class="leve mini" type="button">Gravar áudio</button>
+      <div id="msgAudio"></div>
+
+      <div class="linha">
+        <div><label for="material">Material / cor</label><input id="material" placeholder="Ex.: PLA azul"></div>
+        <div><label for="qtd">Quantidade</label><input id="qtd" type="number" min="1" value="1"></div>
+      </div>
+
+      <div class="linha">
+        <div><label for="prazo">Prazo</label><input id="prazo" type="date"></div>
+        <div><label for="prioridade">Prioridade</label>
+          <select id="prioridade"><option>Normal</option><option>Alta</option><option>Baixa</option></select></div>
+      </div>
+
+      <label for="foto">Foto de referência (opcional)</label>
+      <input id="foto" type="file" accept="image/*">
+      <img id="previa" alt="Prévia da foto">
+
+      <label for="obs">Observações</label>
+      <textarea id="obs" style="min-height:64px"></textarea>
+
+      <button id="enviar">Enviar pedido</button>
+      <div id="msg"></div>
     </div>
 
-    <label for="foto">Foto de referência (opcional)</label>
-    <input id="foto" type="file" accept="image/*">
-    <img id="previa" alt="Prévia da foto">
+    <div id="s-meus" class="secao">
+      <div class="grupo">Pedidos que eu lancei</div>
+      <div id="meus" class="vazio">Carregando…</div>
+      <div class="grupo">Outros pedidos em andamento</div>
+      <div id="outros" class="vazio"></div>
+      <button id="atualizar" class="leve">Atualizar</button>
+    </div>
 
-    <label for="obs">Observações</label>
-    <textarea id="obs" style="min-height:64px"></textarea>
+    <div id="s-catalogo" class="secao">
+      <input id="busca" type="search" placeholder="Buscar peça…" style="margin-top:8px">
+      <div class="sub" style="margin-top:10px">Faixa de preço sugerida para venda. O valor de cada pedido é definido na produção.</div>
+      <div id="catalogo" class="vazio">Carregando…</div>
+    </div>
 
-    <button id="enviar">Enviar pedido</button>
-    <div id="msg"></div>
-
-    <h2>Pedidos em andamento</h2>
-    <div id="lista" class="vazio">Carregando…</div>
-    <button id="atualizar" class="leve">Atualizar lista</button>
-    <button id="sair" class="leve">Trocar código de acesso</button>
+    <button id="sair" class="leve" style="margin-top:28px">Trocar código de acesso</button>
   </div>
 </div>
 
-<script src="config.js"></script>
+<script src="config.js?v=4"></script>
 <script>
-  var codigo = '', fotoDados = '';
+  var codigo = '', fotoDados = '', itens = null;
   function el(id) { return document.getElementById(id); }
   function texto(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  function aviso(tipo, t) { el('msg').className = tipo; el('msg').textContent = t; }
+  function reais(v) { return 'R$ ' + Number(v).toFixed(2).replace('.', ','); }
+  function aviso(id, tipo, t) { el(id).className = tipo; el(id).textContent = t; }
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function lembrar(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function parametro(nome) {
     var m = new RegExp('[?&]' + nome + '=([^&]*)').exec(location.search);
     return m ? decodeURIComponent(m[1]) : '';
   }
-
   function mostrar(logado) {
     el('entrada').style.display = logado ? 'none' : 'block';
     el('app').style.display = logado ? 'block' : 'none';
   }
 
+  /* ---------- Listas ---------- */
+  function cartao(p) {
+    var h = '<div class="ped ' + texto(p.prioridade) + '"><div class="topo"><span>#' + p.id + (p.cliente ? ' · ' + texto(p.cliente) : '') +
+      (p.prazo ? ' · prazo ' + texto(p.prazo) : '') + '</span><span class="st">' + texto(p.status) + '</span></div>' +
+      '<div class="desc">' + texto(p.descricao) + '</div>';
+    if (p.meu) {
+      h += '<div class="valor">' + (p.preco != null ? 'Preço sugerido: <b>' + reais(p.preco) + '</b>' : 'Preço ainda não definido') + '</div>';
+      h += p.pago
+        ? '<div class="valor"><span class="pago">Pago em ' + texto(p.pago) + '</span></div><button class="leve mini" data-pago="0" data-id="' + p.id + '">Desfazer pagamento</button>'
+        : '<button class="mini" data-pago="1" data-id="' + p.id + '">Marcar como pago</button>';
+    }
+    return h + '</div>';
+  }
   function carregarLista(aoFalhar) {
     p3dRpc('p3d_andamento', { p_codigo: codigo }, function (r) {
-      var h = '', i, p;
-      if (!r) { el('lista').className = 'vazio'; el('lista').textContent = 'Sem conexão. Toque em "Atualizar lista".'; return; }
+      var m = '', o = '', i;
+      if (!r) { el('meus').className = 'vazio'; el('meus').textContent = 'Sem conexão. Toque em "Atualizar".'; return; }
       if (r.erro) { if (aoFalhar) { aoFalhar(r.erro); } return; }
       mostrar(true);
-      if (!r.pedidos.length) { el('lista').className = 'vazio'; el('lista').textContent = 'Nenhum pedido em andamento.'; return; }
-      for (i = 0; i < r.pedidos.length; i++) {
-        p = r.pedidos[i];
-        h += '<div class="ped ' + texto(p.prioridade) + '"><div class="topo"><span>#' + p.id + (p.cliente ? ' · ' + texto(p.cliente) : '') +
-             (p.prazo ? ' · prazo ' + texto(p.prazo) : '') + '</span><span class="st">' + texto(p.status) + '</span></div>' +
-             '<div class="desc">' + texto(p.descricao) + '</div></div>';
-      }
-      el('lista').className = ''; el('lista').innerHTML = h;
+      for (i = 0; i < r.pedidos.length; i++) { if (r.pedidos[i].meu) { m += cartao(r.pedidos[i]); } else { o += cartao(r.pedidos[i]); } }
+      el('meus').className = m ? '' : 'vazio'; el('meus').innerHTML = m || 'Você ainda não lançou pedidos.';
+      el('outros').className = o ? '' : 'vazio'; el('outros').innerHTML = o || 'Nenhum outro pedido em andamento.';
     });
   }
-
+  function desenharCatalogo() {
+    var q = el('busca').value.toLowerCase(), h = '', grupo = '', i, c;
+    if (!itens) { return; }
+    for (i = 0; i < itens.length; i++) {
+      c = itens[i];
+      if (q && (c.nome + ' ' + c.categoria).toLowerCase().indexOf(q) < 0) { continue; }
+      if (c.categoria !== grupo) { grupo = c.categoria; h += '<div class="grupo">' + texto(grupo) + '</div>'; }
+      h += '<div class="item"><div class="n">' + texto(c.nome) + '</div>' + (c.tamanho ? '<div class="t">Tamanho: ' + texto(c.tamanho) + '</div>' : '') +
+           '<div class="f">' + (c.preco_min != null ? reais(c.preco_min) : '—') + ' a ' + (c.preco_max != null ? reais(c.preco_max) : '—') + '</div></div>';
+    }
+    el('catalogo').className = h ? '' : 'vazio'; el('catalogo').innerHTML = h || 'Nenhuma peça encontrada.';
+  }
+  function carregarCatalogo() {
+    p3dRpc('p3d_catalogo', { p_codigo: codigo }, function (r) {
+      if (!r || r.erro) { el('catalogo').textContent = r ? r.erro : 'Sem conexão.'; return; }
+      itens = r.itens; desenharCatalogo();
+    });
+  }
   function entrar(valor) {
     codigo = valor.replace(/^\s+|\s+$/g, '');
     if (!codigo) { mostrar(false); return; }
     el('msgEntrada').textContent = '';
-    carregarLista(function (erro) {
-      mostrar(false);
-      el('msgEntrada').textContent = erro;
-      guardar('p3d_codigo_pedido', '');
-    });
     guardar('p3d_codigo_pedido', codigo);
+    carregarLista(function (erro) { mostrar(false); el('msgEntrada').textContent = erro; guardar('p3d_codigo_pedido', ''); });
   }
 
-  // Reduz a foto no próprio aparelho antes de enviar (máx. 1000 px), para o painel abrir rápido.
+  /* ---------- Foto: reduz no aparelho antes de enviar (máx. 1000 px) ---------- */
   el('foto').addEventListener('change', function () {
     var arquivo = this.files[0], leitor;
     fotoDados = ''; el('previa').style.display = 'none';
@@ -149,16 +202,59 @@
         fotoDados = tela.toDataURL('image/jpeg', 0.8);
         el('previa').src = fotoDados; el('previa').style.display = 'block';
       };
-      img.onerror = function () { aviso('erro', 'Não consegui ler essa imagem. Tente outra foto.'); };
+      img.onerror = function () { aviso('msg', 'erro', 'Não consegui ler essa imagem. Tente outra foto.'); };
       img.src = leitor.result;
     };
     leitor.readAsDataURL(arquivo);
   });
 
+  /* ---------- Áudio: grava, envia para transcrição e coloca o texto no campo ---------- */
+  var gravador = null, pedacos = [], fluxo = null;
+  function pararFluxo() { if (fluxo) { fluxo.getTracks().forEach(function (t) { t.stop(); }); fluxo = null; } }
+  function transcrever(blob) {
+    var x = new XMLHttpRequest();
+    aviso('msgAudio', 'ok', 'Transcrevendo o áudio…');
+    x.open('POST', P3D.url + '/functions/v1/transcrever', true);
+    x.setRequestHeader('apikey', P3D.chave);
+    x.setRequestHeader('x-codigo', codigo);
+    x.setRequestHeader('Content-Type', blob.type || 'audio/mp4');
+    x.timeout = 60000;
+    x.onload = function () {
+      var r = null;
+      try { r = JSON.parse(x.responseText); } catch (e) {}
+      if (!r || r.erro || !r.texto) { aviso('msgAudio', 'erro', (r && r.erro) || 'Não consegui transcrever. Tente de novo ou escreva.'); return; }
+      el('descricao').value = (el('descricao').value ? el('descricao').value + ' ' : '') + r.texto;
+      aviso('msgAudio', 'ok', 'Texto do áudio adicionado. Confira antes de enviar.');
+    };
+    x.onerror = x.ontimeout = function () { aviso('msgAudio', 'erro', 'Sem conexão para transcrever. Tente de novo ou escreva.'); };
+    x.send(blob);
+  }
+  el('gravar').addEventListener('click', function () {
+    var botao = this;
+    if (gravador && gravador.state === 'recording') { gravador.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { aviso('msgAudio', 'erro', 'Este aparelho não grava áudio pelo navegador. Use o microfone do teclado.'); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+      fluxo = s; pedacos = [];
+      gravador = new MediaRecorder(s);
+      gravador.ondataavailable = function (e) { if (e.data && e.data.size) { pedacos.push(e.data); } };
+      gravador.onstop = function () {
+        var blob = new Blob(pedacos, { type: gravador.mimeType || 'audio/mp4' });
+        pararFluxo(); botao.className = 'leve mini'; botao.textContent = 'Gravar áudio';
+        if (blob.size < 1000) { aviso('msgAudio', 'erro', 'Gravação muito curta.'); return; }
+        transcrever(blob);
+      };
+      gravador.start();
+      botao.className = 'mini gravando'; botao.textContent = 'Parar e transcrever';
+      aviso('msgAudio', 'ok', 'Gravando… fale o pedido e toque em "Parar e transcrever".');
+      setTimeout(function () { if (gravador && gravador.state === 'recording') { gravador.stop(); } }, 120000);
+    }).catch(function () { aviso('msgAudio', 'erro', 'Sem permissão para usar o microfone.'); });
+  });
+
+  /* ---------- Envio ---------- */
   el('enviar').addEventListener('click', function () {
     var botao = this;
-    if (!el('descricao').value.replace(/\s/g, '')) { aviso('erro', 'Descreva o que deve ser feito.'); return; }
-    botao.disabled = true; aviso('ok', 'Enviando…');
+    if (!el('descricao').value.replace(/\s/g, '')) { aviso('msg', 'erro', 'Descreva o que deve ser feito.'); return; }
+    botao.disabled = true; aviso('msg', 'ok', 'Enviando…');
     // Quem lança é identificado pelo próprio código de acesso.
     p3dRpc('p3d_enviar_pedido', { p_codigo: codigo, p_dados: {
       solicitante: codigo, cliente: el('cliente').value, descricao: el('descricao').value,
@@ -166,22 +262,42 @@
       prioridade: el('prioridade').value, obs: el('obs').value, foto: fotoDados
     } }, function (r) {
       botao.disabled = false;
-      if (!r) { aviso('erro', 'Sem conexão: o pedido não foi enviado. Tente de novo.'); return; }
-      if (r.erro) { aviso('erro', r.erro); return; }
-      aviso('ok', 'Pedido #' + r.id + ' enviado.');
+      if (!r) { aviso('msg', 'erro', 'Sem conexão: o pedido não foi enviado. Tente de novo.'); return; }
+      if (r.erro) { aviso('msg', 'erro', r.erro); return; }
+      aviso('msg', 'ok', 'Pedido #' + r.id + ' enviado. Acompanhe em "Meus pedidos".');
       el('cliente').value = ''; el('descricao').value = ''; el('material').value = ''; el('qtd').value = 1;
       el('prazo').value = ''; el('obs').value = ''; el('foto').value = ''; el('prioridade').value = 'Normal';
-      fotoDados = ''; el('previa').style.display = 'none';
+      fotoDados = ''; el('previa').style.display = 'none'; el('msgAudio').className = '';
       carregarLista();
     });
   });
 
+  document.body.addEventListener('click', function (e) {
+    var t = e.target, a, abas, i;
+    if (t.getAttribute('data-aba')) {
+      a = t.getAttribute('data-aba'); abas = document.querySelectorAll('.aba');
+      for (i = 0; i < abas.length; i++) { abas[i].className = 'aba' + (abas[i] === t ? ' ativa' : ''); }
+      el('s-novo').style.display = a === 'novo' ? 'block' : 'none';
+      el('s-meus').style.display = a === 'meus' ? 'block' : 'none';
+      el('s-catalogo').style.display = a === 'catalogo' ? 'block' : 'none';
+      if (a === 'meus') { carregarLista(); }
+      if (a === 'catalogo' && !itens) { carregarCatalogo(); }
+      return;
+    }
+    if (t.getAttribute('data-pago')) {
+      t.disabled = true;
+      p3dRpc('p3d_pagamento', { p_codigo: codigo, p_id: +t.getAttribute('data-id'), p_pago: t.getAttribute('data-pago') === '1' }, function (r) {
+        if (!r || r.erro) { t.disabled = false; alert(r ? r.erro : 'Sem conexão.'); return; }
+        carregarLista();
+      });
+    }
+  });
+  el('busca').addEventListener('input', desenharCatalogo);
   el('entrar').addEventListener('click', function () { entrar(el('codigo').value); });
   el('atualizar').addEventListener('click', function () { carregarLista(); });
   el('sair').addEventListener('click', function () { guardar('p3d_codigo_pedido', ''); codigo = ''; mostrar(false); });
 
   entrar(parametro('c') || lembrar('p3d_codigo_pedido'));
-  setInterval(function () { if (codigo && el('app').style.display !== 'none') { carregarLista(); } }, 60000);
 </script>
 </body>
 </html>

@@ -56,13 +56,13 @@
 </div>
 <div id="msg"></div>
 
-<script src="config.js"></script>
+<script src="config.js?v=4"></script>
 <script>
   var codigo = '', dados = null, aba = 'estoque';
   var CORES = { preto: '#111111', branco: '#f5f5f5', cinza: '#8a8f98', prata: '#c0c5cc', vermelho: '#d63333',
     azul: '#1f6fd6', verde: '#2fa84f', amarelo: '#f2c81d', laranja: '#f28a1d', rosa: '#f07ab0', roxo: '#7d4fd1',
     marrom: '#7a4a2a', dourado: '#c9a227', bege: '#d9c7a3', transparente: '#dfe9f0', natural: '#e8e1cf' };
-  var ABAS = [['estoque', 'Estoque'], ['pedidos', 'Pedidos'], ['manutencao', 'Manutenção'],
+  var ABAS = [['estoque', 'Estoque'], ['pedidos', 'Pedidos'], ['catalogo', 'Catálogo'], ['manutencao', 'Manutenção'],
               ['impressoras', 'Impressoras'], ['dicas', 'Dicas'], ['acesso', 'Acesso e links']];
   // [campo, rótulo, tipo]
   var DEF = {
@@ -76,7 +76,10 @@
     pedidos: { ajuda: 'Correção dos dados de um pedido. Situação, prioridade, impressora e horas são alteradas pelo painel. Para lançar um pedido novo, use a tela de pedidos.',
       semNovo: true,
       campos: [['cliente', 'Cliente', 'texto'], ['descricao', 'Descrição', 'longo'], ['material', 'Material / cor', 'texto'],
-               ['qtd', 'Qtd', 'curto'], ['prazo', 'Prazo', 'data'], ['obs', 'Observações', 'longo']] }
+               ['qtd', 'Qtd', 'curto'], ['prazo', 'Prazo', 'data'], ['preco', 'Preço sugerido (R$)', 'numero'], ['obs', 'Observações', 'longo']] },
+    catalogo: { ajuda: 'Peças e faixas de preço que aparecem na aba Catálogo da tela de pedidos. O custo fica só aqui, não aparece para quem lança pedidos.',
+      campos: [['categoria', 'Linha', 'texto'], ['nome', 'Peça', 'texto'], ['tamanho', 'Tamanho', 'texto'],
+               ['custo', 'Custo', 'numero'], ['preco_min', 'Mínimo', 'numero'], ['preco_max', 'Máximo', 'numero']] }
   };
 
   function el(id) { return document.getElementById(id); }
@@ -128,7 +131,8 @@
     for (i = 0; i < linhas.length; i++) {
       l = linhas[i];
       h += '<tr data-id="' + l.id + '">' +
-        (aba === 'pedidos' ? '<td class="fixo">#' + l.id + '<br>' + texto(l.criado) + '</td><td class="fixo">' + texto(l.status) + '<br>' + texto(l.prioridade) + '</td>' : '') +
+        (aba === 'pedidos' ? '<td class="fixo">#' + l.id + '<br>' + texto(l.criado) + '</td><td class="fixo">' + texto(l.status) + '<br>' + texto(l.prioridade) +
+          '<br>' + (l.pago ? '<span style="color:#8fe0ae">pago ' + texto(l.pago) + '</span>' : 'não pago') + (l.solicitante ? '<br>por ' + texto(l.solicitante) : '') + '</td>' : '') +
         (aba === 'estoque' ? '<td><span class="amostra" style="background:' + corDe(l) + '"></span></td>' : '');
       for (j = 0; j < def.campos.length; j++) { h += '<td>' + campoHtml(def.campos[j], l[def.campos[j][0]]) + '</td>'; }
       h += '<td class="acoes"><button data-salvar="1">Salvar</button> <button class="perigo" data-excluir="1">Excluir</button></td></tr>';

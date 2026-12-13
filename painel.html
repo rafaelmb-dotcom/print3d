@@ -107,6 +107,9 @@
   .bt.ativo { background: #ffd479; color: #10151c; font-weight: 600; }
   .bt.grande { padding: 14px 22px; font-size: 17px; }
   #jhoras { display: inline-block; min-width: 74px; font-size: 20px; }
+  #jpreco { width: 130px; padding: 10px; font-size: 18px; border-radius: 10px; border: 1px solid #2c3948; background: #10151c; color: #eef2f6;
+            margin-right: 8px; vertical-align: top; -webkit-user-select: text; user-select: text; }
+  .preco { color: #ffd479; } .pago { color: #8fe0ae; }
   #entrada { width: 100%; padding: 14px; font-size: 18px; border-radius: 10px; border: 1px solid #2c3948; background: #10151c; color: #eef2f6; margin: 12px 0; -webkit-user-select: text; user-select: text; }
 </style>
 </head>
@@ -134,7 +137,7 @@
 </div>
 <div id="fundo"><div id="janela"></div></div>
 
-<script src="config.js?v=2"></script>
+<script src="config.js?v=4"></script>
 <script>
 /* ===================== CONFIGURAÇÃO ===================== */
 var LIGADO = typeof P3D !== 'undefined';   // sem o config.js ao lado, roda em modo demonstração
@@ -226,7 +229,9 @@ function carregar() {
     el('aviso').innerHTML = LIGADO ? '' : 'Modo demonstração — dados de exemplo, nada é gravado.';
     el('situacao').innerHTML = 'atualizado às ' + dois(d.getHours()) + ':' + dois(d.getMinutes()) + ' · ' + VERSAO;
     desenhar();
-    if (estado.aberto !== null && estado.aberto !== 'umidade') { abrirPedido(estado.aberto); }
+    // Não redesenha a janela enquanto alguém digita o preço.
+    if (estado.aberto !== null && estado.aberto !== 'umidade' &&
+        !(document.activeElement && document.activeElement.id === 'jpreco')) { abrirPedido(estado.aberto); }
   });
 }
 function agir(params) {
@@ -260,7 +265,9 @@ function desenhar() {
       '<span class="pilula ' + (CLASSE_STATUS[p.status] || '') + '">' + texto(p.status) + '</span>' +
       (p.impressora ? '<span class="extra">' + texto(p.impressora) + '</span>' : '') +
       (p.prazo ? '<span class="extra">prazo ' + texto(p.prazo) + '</span>' : '') +
-      (p.foto ? '<span class="extra">com foto</span>' : '') + '</div>' +
+      (p.foto ? '<span class="extra">com foto</span>' : '') +
+      (p.preco != null ? '<span class="extra preco">R$ ' + Number(p.preco).toFixed(2).replace('.', ',') + '</span>' : '') +
+      (p.pago ? '<span class="extra pago">pago</span>' : '') + '</div>' +
       '<div class="setas"><div class="seta" data-mover="cima" data-id="' + p.id + '">▲</div>' +
       '<div class="seta" data-mover="baixo" data-id="' + p.id + '">▼</div></div></div>';
   }
@@ -351,6 +358,9 @@ function abrirPedido(id) {
       '<div class="rot">Horas de impressão (somadas à impressora ao marcar Pronto)</div>' +
       '<div class="bt" data-horas="-0.5">− 0,5</div><span id="jhoras">' + horasTxt(p.horas) + '</span>' +
       '<div class="bt" data-horas="0.5">+ 0,5</div><div class="bt" data-horas="1">+ 1</div><div class="bt" data-horas="5">+ 5</div>' +
+      '<div class="rot">Preço sugerido de venda (R$)' + (p.pago ? ' · pago em ' + texto(p.pago) : ' · ainda não pago') + '</div>' +
+      '<input id="jpreco" type="text" inputmode="decimal" autocomplete="off" value="' + (p.preco != null ? String(p.preco).replace('.', ',') : '') + '">' +
+      '<div class="bt" data-preco="1">Salvar preço</div>' +
     '</div></div>';
   el('fundo').style.display = 'block';
   if (p.foto && !estado.fotos[id]) {
@@ -413,6 +423,10 @@ document.body.addEventListener('click', function (e) {
   if ((n = alvo(e, 'data-codigo'))) {
     estado.token = el('entrada').value.replace(/^\s+|\s+$/g, '');
     guardar('p3d_token', estado.token); fecharJanela(); carregar(); return;
+  }
+  if ((n = alvo(e, 'data-preco'))) {
+    p = el('jpreco').value; el('jpreco').blur();
+    agir({ acao: 'atualizar', id: estado.aberto, campo: 'preco', valor: p }); return;
   }
   if ((n = alvo(e, 'data-campo'))) {
     agir({ acao: 'atualizar', id: estado.aberto, campo: n.getAttribute('data-campo'), valor: n.getAttribute('data-valor') }); return;
@@ -485,7 +499,7 @@ function demo(q) {
 }
 
 /* ---------- Erros aparecem na tela (o iPad não tem console à mão) ---------- */
-var VERSAO = 'v3';
+var VERSAO = 'v4';
 window.onerror = function (msg, arq, linha) {
   el('aviso').innerHTML = 'Erro (' + VERSAO + '): ' + texto(msg) + ' · linha ' + linha;
   return false;
