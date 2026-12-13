@@ -65,6 +65,8 @@
   .seta { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; font-size: 18px; color: #9fb0c2; }
   .seta:first-child { border-bottom: 1px solid #2c3948; }
   .seta:active, .bt:active, .ped .miolo:active, .man:active { background: #2c3948; }
+  /* No Safari do iOS, um toque só vira "click" em elementos comuns se eles tiverem cursor: pointer. */
+  .seta, .bt, .ped .miolo, .man, #comodo, #fechar, #fundo { cursor: pointer; }
   #vazio { color: #6f8196; font-size: 18px; margin-top: 20px; }
 
   /* Coluna lateral */
@@ -132,7 +134,7 @@
 </div>
 <div id="fundo"><div id="janela"></div></div>
 
-<script src="config.js"></script>
+<script src="config.js?v=2"></script>
 <script>
 /* ===================== CONFIGURAÇÃO ===================== */
 var LIGADO = typeof P3D !== 'undefined';   // sem o config.js ao lado, roda em modo demonstração
@@ -222,7 +224,7 @@ function carregar() {
     if (r.erro) { el('aviso').innerHTML = 'Erro no banco: ' + texto(r.erro); return; }
     estado.dados = r;
     el('aviso').innerHTML = LIGADO ? '' : 'Modo demonstração — dados de exemplo, nada é gravado.';
-    el('situacao').innerHTML = 'atualizado às ' + dois(d.getHours()) + ':' + dois(d.getMinutes());
+    el('situacao').innerHTML = 'atualizado às ' + dois(d.getHours()) + ':' + dois(d.getMinutes()) + ' · ' + VERSAO;
     desenhar();
     if (estado.aberto !== null && estado.aberto !== 'umidade') { abrirPedido(estado.aberto); }
   });
@@ -481,6 +483,13 @@ function demo(q) {
   return JSON.parse(JSON.stringify({ pedidos: ordenados(), impressoras: DEMO.impressoras, manutencao: man, estoque: DEMO.estoque,
                                      dicas: DEMO.dicas, status: DEMO.status, prioridades: DEMO.prioridades, umidade: DEMO.umidade || null, umidade_em: DEMO.umidade_em || null }));
 }
+
+/* ---------- Erros aparecem na tela (o iPad não tem console à mão) ---------- */
+var VERSAO = 'v2';
+window.onerror = function (msg, arq, linha) {
+  el('aviso').innerHTML = 'Erro (' + VERSAO + '): ' + texto(msg) + ' · linha ' + linha;
+  return false;
+};
 
 /* ---------- Partida e rotinas ---------- */
 relogio();
