@@ -53,10 +53,8 @@
     <h1>Novo pedido</h1>
     <div class="sub">Imprima Aí 3D</div>
 
-    <div class="linha">
-      <div><label for="solicitante">Seu nome</label><input id="solicitante"></div>
-      <div><label for="cliente">Cliente</label><input id="cliente"></div>
-    </div>
+    <label for="cliente">Cliente</label>
+    <input id="cliente">
 
     <label for="descricao">O que deve ser feito</label>
     <textarea id="descricao" placeholder="Ex.: chaveiro com o nome Ana, 6 cm"></textarea>
@@ -161,9 +159,9 @@
     var botao = this;
     if (!el('descricao').value.replace(/\s/g, '')) { aviso('erro', 'Descreva o que deve ser feito.'); return; }
     botao.disabled = true; aviso('ok', 'Enviando…');
-    guardar('p3d_nome', el('solicitante').value);
+    // Quem lança é identificado pelo próprio código de acesso.
     p3dRpc('p3d_enviar_pedido', { p_codigo: codigo, p_dados: {
-      solicitante: el('solicitante').value, cliente: el('cliente').value, descricao: el('descricao').value,
+      solicitante: codigo, cliente: el('cliente').value, descricao: el('descricao').value,
       material: el('material').value, qtd: el('qtd').value, prazo: el('prazo').value,
       prioridade: el('prioridade').value, obs: el('obs').value, foto: fotoDados
     } }, function (r) {
@@ -182,7 +180,6 @@
   el('atualizar').addEventListener('click', function () { carregarLista(); });
   el('sair').addEventListener('click', function () { guardar('p3d_codigo_pedido', ''); codigo = ''; mostrar(false); });
 
-  el('solicitante').value = lembrar('p3d_nome');
   entrar(parametro('c') || lembrar('p3d_codigo_pedido'));
   setInterval(function () { if (codigo && el('app').style.display !== 'none') { carregarLista(); } }, 60000);
 </script>
