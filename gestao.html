@@ -141,8 +141,8 @@
   function desenharAcesso() {
     var base = location.href.replace(/[^\/]*$/, ''), c = dados.codigos;
     el('conteudo').innerHTML =
-      '<div class="cartao"><b>Painel do iPad</b><p class="sub">Abra no Safari do iPad e digite o código do painel uma vez.</p>' +
-      '<a href="' + base + 'painel.html">' + base + 'painel.html</a></div>' +
+      '<div class="cartao"><b>Painel do iPad</b><p class="sub">Abra este link no Safari do iPad. Ele já leva o código embutido, então o iPad não pede nada.</p>' +
+      '<a href="' + base + 'painel.html?c=' + encodeURIComponent(c.painel) + '">' + base + 'painel.html?c=' + texto(c.painel) + '</a></div>' +
       '<div class="cartao"><b>Tela de pedidos</b><p class="sub">Envie este link a quem lança pedidos. Ele já leva o código de pedidos embutido.</p>' +
       '<a href="' + base + 'pedidos.html?c=' + encodeURIComponent(c.pedido) + '">' + base + 'pedidos.html?c=' + texto(c.pedido) + '</a></div>' +
       '<div class="cartao"><b>Códigos de acesso</b><p class="sub">O código do painel dá acesso total (painel e gestão). O de pedidos só lança e acompanha pedidos. Ao trocar, os aparelhos pedem o código novo.</p>' +

@@ -485,7 +485,7 @@ function demo(q) {
 }
 
 /* ---------- Erros aparecem na tela (o iPad não tem console à mão) ---------- */
-var VERSAO = 'v2';
+var VERSAO = 'v3';
 window.onerror = function (msg, arq, linha) {
   el('aviso').innerHTML = 'Erro (' + VERSAO + '): ' + texto(msg) + ' · linha ' + linha;
   return false;
@@ -494,7 +494,10 @@ window.onerror = function (msg, arq, linha) {
 /* ---------- Partida e rotinas ---------- */
 relogio();
 carregarClima();
-estado.token = lembrar('p3d_token');
+// O código pode vir no próprio endereço (painel.html?c=...): assim o iPad nunca precisa digitar nada.
+var noEndereco = /[?&]c=([^&]*)/.exec(location.search);
+if (noEndereco) { guardar('p3d_token', decodeURIComponent(noEndereco[1])); }
+estado.token = noEndereco ? decodeURIComponent(noEndereco[1]) : lembrar('p3d_token');
 if (LIGADO && !estado.token) { pedirCodigo(); } else { carregar(); }
 setInterval(relogio, 5000);
 setInterval(carregarClima, 30 * 60 * 1000);
