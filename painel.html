@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Print3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Print3D">
+<style>
+  /* Feito para o Safari do iOS 12: sem "gap" em flexbox e sem recursos novos de CSS/JS. */
+  * { -webkit-box-sizing: border-box; box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: #10151c; color: #eef2f6; overflow: hidden;
+    font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  #tela { height: 100%; padding: 12px; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  .bloco { background: #1a222d; border-radius: 14px; }
+  h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #6f8196; text-transform: uppercase; letter-spacing: 2px; }
+
+  /* Faixa de cima */
+  #topo { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 10px 18px; margin-bottom: 12px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  #hora { font-size: 58px; font-weight: 200; line-height: 1; letter-spacing: -1px; }
+  #data { font-size: 15px; color: #9fb0c2; margin-top: 3px; }
+  #clima { margin-left: 28px; padding-left: 28px; border-left: 1px solid #2c3948; }
+  #temp { font-size: 30px; font-weight: 300; line-height: 1.1; }
+  #cond { font-size: 14px; color: #9fb0c2; }
+  #umid { margin-left: 24px; }
+  #umid .v { font-size: 30px; font-weight: 300; line-height: 1.1; }
+  #umid .r { font-size: 14px; color: #9fb0c2; }
+  #umid.alta .v, #comodo.alta .v { color: #ffb86b; }
+  #comodo { margin-left: 16px; padding: 4px 10px; border-radius: 10px; }
+  #comodo .v { font-size: 30px; font-weight: 300; line-height: 1.1; }
+  #comodo .r { font-size: 14px; color: #9fb0c2; }
+  #comodo:active { background: #2c3948; }
+  #maquinas { margin-left: auto; display: -webkit-flex; display: flex; }
+  .maq { margin-left: 12px; padding: 8px 14px; background: #232e3c; border-radius: 12px; text-align: right; }
+  .maq .n { font-size: 13px; color: #9fb0c2; }
+  .maq .h { font-size: 22px; font-weight: 300; }
+  .maq .f { font-size: 12px; color: #7fc4ff; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Corpo */
+  #corpo { -webkit-flex: 1; flex: 1; min-height: 0; display: -webkit-flex; display: flex; }
+  #pedidos { -webkit-flex: 1; flex: 1; min-width: 0; padding: 14px 6px 6px 16px; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; margin-right: 12px; }
+  #cabped { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; padding-right: 10px; }
+  #situacao { margin-left: auto; font-size: 12px; color: #4d5c6e; }
+  #aviso { font-size: 13px; color: #e0a84a; margin-bottom: 4px; }
+  #lista { -webkit-flex: 1; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 10px; }
+  .grupo { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin: 10px 0 6px; }
+  .g-Alta { color: #ff8a8a; } .g-Normal { color: #7fc4ff; } .g-Baixa { color: #8794a3; }
+  .ped { display: -webkit-flex; display: flex; -webkit-align-items: stretch; align-items: stretch; background: #212b38; border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+  .ped .faixa { width: 6px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  .p-Alta .faixa { background: #ff6b6b; } .p-Normal .faixa { background: #4ea3e6; } .p-Baixa .faixa { background: #55616f; }
+  .ped .miolo { -webkit-flex: 1; flex: 1; min-width: 0; padding: 9px 12px; }
+  .ped .l1 { font-size: 13px; color: #9fb0c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ped .l2 { font-size: 19px; line-height: 1.25; margin: 2px 0 6px; max-height: 48px; overflow: hidden; }
+  .pilula { display: inline-block; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: #2c3948; color: #cfd9e3; }
+  .s-Novo { background: #3a3350; color: #c9b8ff; }
+  .s-Orcamento { background: #3d3520; color: #ffd479; }
+  .s-Modelar { background: #40291f; color: #ffb38a; }
+  .s-Fila { background: #1f3346; color: #8fcbff; }
+  .s-Producao { background: #173826; color: #8fe0ae; }
+  .s-Pronto { background: #2a3440; color: #9fb0c2; }
+  .extra { font-size: 13px; color: #9fb0c2; margin-left: 8px; }
+  .setas { width: 54px; -webkit-flex-shrink: 0; flex-shrink: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; border-left: 1px solid #2c3948; }
+  .seta { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; font-size: 18px; color: #9fb0c2; }
+  .seta:first-child { border-bottom: 1px solid #2c3948; }
+  .seta:active, .bt:active, .ped .miolo:active, .man:active { background: #2c3948; }
+  #vazio { color: #6f8196; font-size: 18px; margin-top: 20px; }
+
+  /* Coluna lateral */
+  #lado { width: 318px; -webkit-flex-shrink: 0; flex-shrink: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  #estoque { -webkit-flex: 1; flex: 1; min-height: 0; padding: 14px 16px; margin-bottom: 12px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .tipo { font-size: 15px; font-weight: 600; margin: 8px 0 6px; }
+  .cor { display: inline-block; vertical-align: top; width: 66px; margin: 0 4px 8px 0; text-align: center; }
+  .cor .bola { width: 34px; height: 34px; border-radius: 50%; margin: 0 auto 3px; border: 2px solid #3a4757; position: relative; }
+  .cor .qtd { position: absolute; right: -8px; bottom: -4px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: #10151c; color: #eef2f6; font-size: 11px; line-height: 18px; }
+  .cor .nm { font-size: 11px; color: #9fb0c2; line-height: 1.2; }
+  .cor.zero { opacity: .35; }
+  #manut { padding: 14px 16px; margin-bottom: 12px; max-height: 190px; overflow-y: auto; -webkit-overflow-scrolling: touch; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  .man { display: -webkit-flex; display: flex; padding: 6px 4px; border-bottom: 1px solid #263140; border-radius: 6px; font-size: 14px; }
+  .man .t { -webkit-flex: 1; flex: 1; min-width: 0; padding-right: 8px; }
+  .man .t span { color: #6f8196; }
+  .man .q { white-space: nowrap; color: #9fb0c2; }
+  .man.perto .q { color: #ffd479; } .man.vencida .q { color: #ff8a8a; font-weight: 600; }
+  #dica { padding: 14px 16px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  #dicatxt { font-size: 15px; line-height: 1.4; color: #cfd9e3; min-height: 42px; }
+
+  /* Janelas */
+  #fundo { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(8,11,15,.78); z-index: 10; }
+  #janela { position: absolute; top: 24px; bottom: 24px; left: 50%; width: 760px; margin-left: -380px; background: #1a222d; border-radius: 18px; padding: 20px 22px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #janela.pequena { top: 50%; bottom: auto; margin-top: -130px; width: 520px; margin-left: -260px; }
+  #jtitulo { font-size: 24px; line-height: 1.25; margin: 2px 60px 4px 0; }
+  #jsub { font-size: 14px; color: #9fb0c2; margin-bottom: 4px; }
+  #fechar { position: absolute; top: 14px; right: 16px; width: 44px; height: 44px; border-radius: 22px; background: #2c3948; text-align: center; line-height: 44px; font-size: 22px; }
+  #jcorpo { display: -webkit-flex; display: flex; margin-top: 12px; }
+  #jfoto { width: 300px; -webkit-flex-shrink: 0; flex-shrink: 0; margin-right: 20px; }
+  #jfoto img { width: 100%; border-radius: 12px; display: block; }
+  #jfoto .semfoto { height: 190px; border-radius: 12px; background: #212b38; color: #6f8196; font-size: 14px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; text-align: center; padding: 16px; }
+  #jdados { font-size: 14px; color: #9fb0c2; line-height: 1.6; margin-top: 10px; }
+  #jdados b { color: #eef2f6; font-weight: 500; }
+  #jacoes { -webkit-flex: 1; flex: 1; min-width: 0; }
+  .rot { font-size: 12px; color: #6f8196; text-transform: uppercase; letter-spacing: 1px; margin: 12px 0 6px; }
+  .rot:first-child { margin-top: 0; }
+  .bt { display: inline-block; padding: 10px 14px; margin: 0 6px 6px 0; border-radius: 10px; background: #232e3c; font-size: 15px; }
+  .bt.ativo { background: #ffd479; color: #10151c; font-weight: 600; }
+  .bt.grande { padding: 14px 22px; font-size: 17px; }
+  #jhoras { display: inline-block; min-width: 74px; font-size: 20px; }
+  #entrada { width: 100%; padding: 14px; font-size: 18px; border-radius: 10px; border: 1px solid #2c3948; background: #10151c; color: #eef2f6; margin: 12px 0; -webkit-user-select: text; user-select: text; }
+</style>
+</head>
+<body>
+<div id="tela">
+  <div id="topo" class="bloco">
+    <div><div id="hora">--:--</div><div id="data">&nbsp;</div></div>
+    <div id="clima"><div id="temp">--°</div><div id="cond">Carregando…</div></div>
+    <div id="umid"><div class="v">--%</div><div class="r">umidade externa</div></div>
+    <div id="comodo" data-umid="1"><div class="v">--%</div><div class="r">no cômodo · toque</div></div>
+    <div id="maquinas"></div>
+  </div>
+  <div id="corpo">
+    <div id="pedidos" class="bloco">
+      <div id="cabped"><h2>Pedidos</h2><div id="situacao"></div></div>
+      <div id="aviso"></div>
+      <div id="lista"></div>
+    </div>
+    <div id="lado">
+      <div id="estoque" class="bloco"><h2>Cores em estoque</h2><div id="cores"></div></div>
+      <div id="manut" class="bloco"><h2>Manutenção</h2><div id="mlista"></div></div>
+      <div id="dica" class="bloco"><h2>Dica</h2><div id="dicatxt"></div></div>
+    </div>
+  </div>
+</div>
+<div id="fundo"><div id="janela"></div></div>
+
+<script src="config.js"></script>
+<script>
+/* ===================== CONFIGURAÇÃO ===================== */
+var LIGADO = typeof P3D !== 'undefined';   // sem o config.js ao lado, roda em modo demonstração
+var CONFIG = {
+  cidade: 'Limoeiro do Norte',
+  latitude: -5.1456,
+  longitude: -38.0981,
+  fuso: 'America/Fortaleza',
+  umidadeAlta: 60,          // acima disso o número fica em destaque
+  atualizaSegundos: 60,
+  trocaDicaSegundos: 45
+};
+/* ======================================================== */
+
+var DIAS = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+var MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+var CLASSE_STATUS = { 'Novo': 's-Novo', 'Orçamento enviado': 's-Orcamento', 'Precisa modelar': 's-Modelar',
+                      'Na fila': 's-Fila', 'Em produção': 's-Producao', 'Pronto': 's-Pronto' };
+var CORES = { preto: '#111111', branco: '#f5f5f5', cinza: '#8a8f98', prata: '#c0c5cc', vermelho: '#d63333',
+  azul: '#1f6fd6', verde: '#2fa84f', amarelo: '#f2c81d', laranja: '#f28a1d', rosa: '#f07ab0', roxo: '#7d4fd1',
+  marrom: '#7a4a2a', dourado: '#c9a227', bege: '#d9c7a3', transparente: '#dfe9f0', natural: '#e8e1cf' };
+
+var estado = { dados: null, token: '', aberto: null, dicaN: 0, fotos: {} };
+
+function el(id) { return document.getElementById(id); }
+function dois(n) { return (n < 10 ? '0' : '') + n; }
+function texto(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function horasTxt(h) { return String(Math.round(h * 10) / 10).replace('.', ',') + ' h'; }
+function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function lembrar(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+
+/* ---------- Relógio ---------- */
+function relogio() {
+  var d = new Date();
+  el('hora').innerHTML = dois(d.getHours()) + ':' + dois(d.getMinutes());
+  el('data').innerHTML = DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+}
+
+/* ---------- Clima e umidade (Open-Meteo, sem cadastro) ---------- */
+function condicao(c) {
+  if (c === 0) { return 'Céu limpo'; }
+  if (c === 1) { return 'Poucas nuvens'; }
+  if (c === 2) { return 'Parcialmente nublado'; }
+  if (c === 3) { return 'Nublado'; }
+  if (c === 45 || c === 48) { return 'Neblina'; }
+  if (c >= 51 && c <= 57) { return 'Garoa'; }
+  if (c >= 61 && c <= 67) { return 'Chuva'; }
+  if (c >= 80 && c <= 82) { return 'Pancadas de chuva'; }
+  if (c >= 95) { return 'Trovoadas'; }
+  return 'Tempo instável';
+}
+function carregarClima() {
+  var x = new XMLHttpRequest();
+  x.open('GET', 'https://api.open-meteo.com/v1/forecast?latitude=' + CONFIG.latitude + '&longitude=' + CONFIG.longitude +
+    '&current=temperature_2m,relative_humidity_2m,weather_code&timezone=' + encodeURIComponent(CONFIG.fuso), true);
+  x.timeout = 20000;
+  x.onload = function () {
+    try {
+      var c = JSON.parse(x.responseText).current, u = Math.round(c.relative_humidity_2m);
+      el('temp').innerHTML = Math.round(c.temperature_2m) + '°';
+      el('cond').innerHTML = condicao(c.weather_code) + ' · ' + texto(CONFIG.cidade);
+      el('umid').className = u >= CONFIG.umidadeAlta ? 'alta' : '';
+      el('umid').getElementsByTagName('div')[0].innerHTML = u + '%';
+    } catch (e) { climaFalhou(); }
+  };
+  x.onerror = climaFalhou; x.ontimeout = climaFalhou;
+  x.send();
+}
+function climaFalhou() { if (el('temp').innerHTML === '--°') { el('cond').innerHTML = 'Clima indisponível'; } }
+
+/* ---------- Comunicação com o banco na nuvem ---------- */
+function api(q, retorno) {
+  if (!LIGADO) { setTimeout(function () { retorno(demo(q)); }, 80); return; }
+  var c = estado.token;
+  if (q.acao === 'dados') { p3dRpc('p3d_dados', { p_codigo: c }, retorno); }
+  else if (q.acao === 'atualizar') { p3dRpc('p3d_atualizar', { p_codigo: c, p_id: +q.id, p_campo: q.campo, p_valor: String(q.valor) }, retorno); }
+  else if (q.acao === 'mover') { p3dRpc('p3d_mover', { p_codigo: c, p_id: +q.id, p_dir: q.dir }, retorno); }
+  else if (q.acao === 'manutencao') { p3dRpc('p3d_manutencao_feita', { p_codigo: c, p_id: +q.linha }, retorno); }
+  else if (q.acao === 'umidade') { p3dRpc('p3d_umidade', { p_codigo: c, p_valor: +q.valor }, retorno); }
+  else if (q.acao === 'foto') { p3dRpc('p3d_foto', { p_codigo: c, p_id: +q.id }, retorno); }
+}
+function carregar() {
+  api({ acao: 'dados' }, function (r) {
+    var d = new Date();
+    if (!r) { el('situacao').innerHTML = 'sem conexão às ' + dois(d.getHours()) + ':' + dois(d.getMinutes()); return; }
+    if (r.erro === 'token') { pedirCodigo('Código não aceito. Digite de novo.'); return; }
+    if (r.erro) { el('aviso').innerHTML = 'Erro no banco: ' + texto(r.erro); return; }
+    estado.dados = r;
+    el('aviso').innerHTML = LIGADO ? '' : 'Modo demonstração — dados de exemplo, nada é gravado.';
+    el('situacao').innerHTML = 'atualizado às ' + dois(d.getHours()) + ':' + dois(d.getMinutes());
+    desenhar();
+    if (estado.aberto !== null && estado.aberto !== 'umidade') { abrirPedido(estado.aberto); }
+  });
+}
+function agir(params) {
+  el('situacao').innerHTML = 'gravando…';
+  api(params, function (r) {
+    if (!r) { el('aviso').innerHTML = 'Sem conexão: a alteração não foi gravada.'; }
+    else if (r.erro) { el('aviso').innerHTML = 'Não gravou: ' + texto(r.erro); }
+    carregar();
+  });
+}
+
+/* ---------- Desenho ---------- */
+function pedido(id) {
+  var p = estado.dados ? estado.dados.pedidos : [], i;
+  for (i = 0; i < p.length; i++) { if (String(p[i].id) === String(id)) { return p[i]; } }
+  return null;
+}
+function desenhar() {
+  var d = estado.dados, h = '', i, p, grupo = '', emProd = {}, m, tipos = [], porTipo = {}, c, cor, cls;
+
+  // Pedidos
+  for (i = 0; i < d.pedidos.length; i++) {
+    p = d.pedidos[i];
+    if (p.status === 'Em produção' && p.impressora) { emProd[p.impressora] = '#' + p.id + ' ' + (p.cliente || p.descricao); }
+    if (p.prioridade !== grupo) { grupo = p.prioridade; h += '<div class="grupo g-' + texto(grupo) + '">Prioridade ' + texto(grupo.toLowerCase()) + '</div>'; }
+    h += '<div class="ped p-' + texto(p.prioridade) + '"><div class="faixa"></div>' +
+      '<div class="miolo" data-abrir="' + p.id + '">' +
+      '<div class="l1">#' + p.id + (p.cliente ? ' · ' + texto(p.cliente) : '') + (p.material ? ' · ' + texto(p.material) : '') +
+      (p.qtd && String(p.qtd) !== '1' ? ' · ' + texto(p.qtd) + ' un.' : '') + '</div>' +
+      '<div class="l2">' + texto(p.descricao) + '</div>' +
+      '<span class="pilula ' + (CLASSE_STATUS[p.status] || '') + '">' + texto(p.status) + '</span>' +
+      (p.impressora ? '<span class="extra">' + texto(p.impressora) + '</span>' : '') +
+      (p.prazo ? '<span class="extra">prazo ' + texto(p.prazo) + '</span>' : '') +
+      (p.foto ? '<span class="extra">com foto</span>' : '') + '</div>' +
+      '<div class="setas"><div class="seta" data-mover="cima" data-id="' + p.id + '">▲</div>' +
+      '<div class="seta" data-mover="baixo" data-id="' + p.id + '">▼</div></div></div>';
+  }
+  el('lista').innerHTML = h || '<div id="vazio">Nenhum pedido em aberto.</div>';
+
+  // Umidade anotada do cômodo
+  if (d.umidade) {
+    el('comodo').className = +d.umidade >= CONFIG.umidadeAlta ? 'alta' : '';
+    el('comodo').getElementsByTagName('div')[0].innerHTML = texto(d.umidade) + '%';
+    el('comodo').getElementsByTagName('div')[1].innerHTML = 'no cômodo · ' + texto(d.umidade_em || '');
+  }
+
+  // Impressoras
+  h = '';
+  for (i = 0; i < d.impressoras.length; i++) {
+    m = d.impressoras[i];
+    h += '<div class="maq"><div class="n">' + texto(m.nome) + '</div><div class="h">' + horasTxt(m.horas) + '</div>' +
+         '<div class="f">' + (emProd[m.nome] ? texto(emProd[m.nome]) : 'livre') + '</div></div>';
+  }
+  el('maquinas').innerHTML = h;
+
+  // Estoque por tipo
+  for (i = 0; i < d.estoque.length; i++) {
+    c = d.estoque[i];
+    if (!porTipo[c.tipo]) { porTipo[c.tipo] = []; tipos.push(c.tipo); }
+    porTipo[c.tipo].push(c);
+  }
+  h = '';
+  for (i = 0; i < tipos.length; i++) {
+    h += '<div class="tipo">' + texto(tipos[i]) + '</div>';
+    for (m = 0; m < porTipo[tipos[i]].length; m++) {
+      c = porTipo[tipos[i]][m];
+      cor = /^#[0-9a-fA-F]{3,8}$/.test(c.hex) ? c.hex : (CORES[String(c.cor).toLowerCase().split(' ')[0]] || '#5b6877');
+      h += '<div class="cor' + (c.rolos <= 0 ? ' zero' : '') + '"><div class="bola" style="background:' + cor + '">' +
+           '<div class="qtd">' + String(c.rolos).replace('.', ',') + '</div></div><div class="nm">' + texto(c.cor) + '</div></div>';
+    }
+  }
+  el('cores').innerHTML = h || '<div style="color:#6f8196;font-size:14px">Lance as cores na aba Estoque da planilha.</div>';
+
+  // Manutenção
+  h = '';
+  for (i = 0; i < d.manutencao.length; i++) {
+    m = d.manutencao[i];
+    cls = m.falta <= 0 ? ' vencida' : (m.falta <= m.cada * 0.15 ? ' perto' : '');
+    h += '<div class="man' + cls + '" data-man="' + m.linha + '"><div class="t">' + texto(m.tarefa) + ' <span>' + texto(m.impressora) + '</span></div>' +
+         '<div class="q">' + (m.falta <= 0 ? 'vencida' : 'em ' + horasTxt(m.falta)) + '</div></div>';
+  }
+  el('mlista').innerHTML = h || '<div style="color:#6f8196;font-size:14px">Nenhuma manutenção cadastrada.</div>';
+
+  dica();
+}
+function dica() {
+  var l = estado.dados ? estado.dados.dicas : [];
+  if (!l.length) { el('dicatxt').innerHTML = ''; return; }
+  el('dicatxt').innerHTML = texto(l[estado.dicaN % l.length]);
+}
+
+/* ---------- Janela do pedido ---------- */
+function botoes(lista, atual, campo) {
+  var h = '', i;
+  for (i = 0; i < lista.length; i++) {
+    h += '<div class="bt' + (lista[i] === atual ? ' ativo' : '') + '" data-campo="' + campo + '" data-valor="' + texto(lista[i]) + '">' + texto(lista[i]) + '</div>';
+  }
+  return h;
+}
+function abrirPedido(id) {
+  var p = pedido(id), d = estado.dados, nomes = [], i;
+  if (!p) { fecharJanela(); return; }
+  estado.aberto = id;
+  for (i = 0; i < d.impressoras.length; i++) { nomes.push(d.impressoras[i].nome); }
+  el('janela').className = '';
+  el('janela').innerHTML =
+    '<div id="fechar" data-fechar="1">×</div>' +
+    '<div id="jsub">Pedido #' + p.id + (p.cliente ? ' · ' + texto(p.cliente) : '') + (p.criado ? ' · lançado em ' + texto(p.criado) : '') +
+    (p.solicitante ? ' por ' + texto(p.solicitante) : '') + '</div>' +
+    '<div id="jtitulo">' + texto(p.descricao) + '</div>' +
+    '<div id="jcorpo"><div id="jfoto">' +
+      (p.foto ? (estado.fotos[id] ? '<img src="' + estado.fotos[id] + '">' : '<div class="semfoto">Carregando foto…</div>') : '<div class="semfoto">Sem foto de referência</div>') +
+      '<div id="jdados">' +
+      (p.material ? 'Material / cor: <b>' + texto(p.material) + '</b><br>' : '') +
+      (p.qtd ? 'Quantidade: <b>' + texto(p.qtd) + '</b><br>' : '') +
+      (p.prazo ? 'Prazo: <b>' + texto(p.prazo) + '</b><br>' : '') +
+      (p.obs ? 'Obs.: <b>' + texto(p.obs) + '</b>' : '') + '</div></div>' +
+    '<div id="jacoes">' +
+      '<div class="rot">Situação</div>' + botoes(d.status, p.status, 'status') +
+      '<div class="rot">Prioridade</div>' + botoes(d.prioridades, p.prioridade, 'prioridade') +
+      '<div class="rot">Impressora</div>' + botoes(nomes, p.impressora, 'impressora') +
+      '<div class="rot">Horas de impressão (somadas à impressora ao marcar Pronto)</div>' +
+      '<div class="bt" data-horas="-0.5">− 0,5</div><span id="jhoras">' + horasTxt(p.horas) + '</span>' +
+      '<div class="bt" data-horas="0.5">+ 0,5</div><div class="bt" data-horas="1">+ 1</div><div class="bt" data-horas="5">+ 5</div>' +
+    '</div></div>';
+  el('fundo').style.display = 'block';
+  if (p.foto && !estado.fotos[id]) {
+    api({ acao: 'foto', id: id }, function (r) {
+      if (r && r.dados) { estado.fotos[id] = r.dados; if (estado.aberto === id) { abrirPedido(id); } }
+    });
+  }
+}
+function fecharJanela() { estado.aberto = null; el('fundo').style.display = 'none'; el('janela').innerHTML = ''; }
+
+function confirmarManutencao(linha) {
+  var l = estado.dados.manutencao, i, m = null;
+  for (i = 0; i < l.length; i++) { if (String(l[i].linha) === String(linha)) { m = l[i]; } }
+  if (!m) { return; }
+  el('janela').className = 'pequena';
+  el('janela').innerHTML = '<div id="jsub">' + texto(m.impressora) + '</div><div id="jtitulo">' + texto(m.tarefa) + '</div>' +
+    '<div style="color:#9fb0c2;margin:8px 0 18px">Marcar como feita agora? A contagem recomeça do zero.</div>' +
+    '<div class="bt grande ativo" data-manok="' + m.linha + '">Feita</div><div class="bt grande" data-fechar="1">Cancelar</div>';
+  el('fundo').style.display = 'block';
+}
+function anotarUmidade() {
+  estado.aberto = 'umidade';
+  estado.umidTmp = estado.dados && estado.dados.umidade ? +estado.dados.umidade : 60;
+  el('janela').className = 'pequena';
+  el('janela').innerHTML = '<div id="jsub">Leitura do termo-higrômetro</div><div id="jtitulo">Umidade no cômodo</div>' +
+    '<div style="margin:14px 0 18px"><div class="bt grande" data-umidpasso="-5">− 5</div><div class="bt grande" data-umidpasso="-1">− 1</div>' +
+    '<span id="jhoras" style="font-size:30px;text-align:center"></span>' +
+    '<div class="bt grande" data-umidpasso="1">+ 1</div><div class="bt grande" data-umidpasso="5">+ 5</div></div>' +
+    '<div class="bt grande ativo" data-umidok="1">Salvar</div><div class="bt grande" data-fechar="1">Cancelar</div>';
+  el('jhoras').innerHTML = estado.umidTmp + '%';
+  el('fundo').style.display = 'block';
+}
+function pedirCodigo(msg) {
+  el('janela').className = 'pequena';
+  el('janela').innerHTML = '<div id="jtitulo">Código do painel</div>' +
+    '<div style="color:#9fb0c2">' + texto(msg || 'Digite o código do painel. Ele fica salvo neste aparelho.') + '</div>' +
+    '<input id="entrada" type="text" autocapitalize="off" autocorrect="off" autocomplete="off">' +
+    '<div class="bt grande ativo" data-codigo="1">Entrar</div>';
+  el('fundo').style.display = 'block';
+}
+
+/* ---------- Toques ---------- */
+function alvo(e, atributo) {
+  var n = e.target;
+  while (n && n !== document.body) { if (n.getAttribute && n.getAttribute(atributo) !== null) { return n; } n = n.parentNode; }
+  return null;
+}
+document.body.addEventListener('click', function (e) {
+  var n, p;
+  if ((n = alvo(e, 'data-mover'))) { agir({ acao: 'mover', id: n.getAttribute('data-id'), dir: n.getAttribute('data-mover') }); return; }
+  if ((n = alvo(e, 'data-abrir'))) { abrirPedido(n.getAttribute('data-abrir')); return; }
+  if ((n = alvo(e, 'data-man'))) { confirmarManutencao(n.getAttribute('data-man')); return; }
+  if ((n = alvo(e, 'data-manok'))) { fecharJanela(); agir({ acao: 'manutencao', linha: n.getAttribute('data-manok') }); return; }
+  if ((n = alvo(e, 'data-umidpasso'))) {
+    estado.umidTmp = Math.max(0, Math.min(100, estado.umidTmp + parseInt(n.getAttribute('data-umidpasso'), 10)));
+    el('jhoras').innerHTML = estado.umidTmp + '%'; return;
+  }
+  if ((n = alvo(e, 'data-umidok'))) { p = estado.umidTmp; fecharJanela(); agir({ acao: 'umidade', valor: p }); return; }
+  if ((n = alvo(e, 'data-umid'))) { anotarUmidade(); return; }
+  if ((n = alvo(e, 'data-codigo'))) {
+    estado.token = el('entrada').value.replace(/^\s+|\s+$/g, '');
+    guardar('p3d_token', estado.token); fecharJanela(); carregar(); return;
+  }
+  if ((n = alvo(e, 'data-campo'))) {
+    agir({ acao: 'atualizar', id: estado.aberto, campo: n.getAttribute('data-campo'), valor: n.getAttribute('data-valor') }); return;
+  }
+  if ((n = alvo(e, 'data-horas'))) {
+    p = pedido(estado.aberto);
+    if (p) { agir({ acao: 'atualizar', id: p.id, campo: 'horas', valor: Math.max(0, p.horas + parseFloat(n.getAttribute('data-horas'))) }); }
+    return;
+  }
+  if (alvo(e, 'data-fechar') || e.target === el('fundo')) { fecharJanela(); }
+}, false);
+
+/* ---------- Modo demonstração (imita a planilha, sem gravar nada) ---------- */
+var DEMO = {
+  status: ['Novo', 'Orçamento enviado', 'Precisa modelar', 'Na fila', 'Em produção', 'Pronto', 'Entregue'],
+  prioridades: ['Alta', 'Normal', 'Baixa'],
+  impressoras: [{ nome: 'A1', horas: 37.5 }, { nome: 'A1 Mini', horas: 12 }],
+  manutencao: [{ linha: 2, impressora: 'A1', tarefa: 'Exemplo: limpar a mesa', cada: 20, ultima: 20 },
+               { linha: 3, impressora: 'A1', tarefa: 'Exemplo: lubrificar os eixos', cada: 200, ultima: 0 },
+               { linha: 4, impressora: 'A1 Mini', tarefa: 'Exemplo: limpar a mesa', cada: 20, ultima: 0 }],
+  estoque: [{ tipo: 'PLA', cor: 'Preto', hex: '', rolos: 2 }, { tipo: 'PLA', cor: 'Branco', hex: '', rolos: 1 },
+            { tipo: 'PLA', cor: 'Vermelho', hex: '', rolos: 1 }, { tipo: 'PLA', cor: 'Amarelo', hex: '', rolos: 0 },
+            { tipo: 'PETG', cor: 'Azul', hex: '', rolos: 1 }, { tipo: 'PETG', cor: 'Transparente', hex: '', rolos: 1 },
+            { tipo: 'TPU', cor: 'Preto', hex: '', rolos: 1 }],
+  dicas: ['Exemplo: limpe a mesa antes de peças grandes.', 'Exemplo: confira a cor carregada antes de imprimir.'],
+  pedidos: [
+    { id: 1, criado: '10/12', solicitante: 'Exemplo', cliente: 'Cliente A', descricao: 'Exemplo: chaveiro com nome, 6 cm', material: 'PLA vermelho', qtd: '10', prazo: '15/12', prioridade: 'Alta', status: 'Em produção', ordem: 1, impressora: 'A1', horas: 3, foto: false, obs: '' },
+    { id: 2, criado: '11/12', solicitante: 'Exemplo', cliente: 'Cliente B', descricao: 'Exemplo: suporte de celular personalizado', material: 'PETG azul', qtd: '1', prazo: '18/12', prioridade: 'Normal', status: 'Precisa modelar', ordem: 2, impressora: '', horas: 0, foto: false, obs: 'Logo do cliente na frente' },
+    { id: 3, criado: '12/12', solicitante: 'Exemplo', cliente: 'Cliente C', descricao: 'Exemplo: topo de bolo com duas iniciais', material: 'PLA branco', qtd: '1', prazo: '20/12', prioridade: 'Normal', status: 'Orçamento enviado', ordem: 3, impressora: '', horas: 0, foto: false, obs: '' },
+    { id: 4, criado: '12/12', solicitante: 'Exemplo', cliente: '', descricao: 'Exemplo: organizador de gaveta', material: 'PLA preto', qtd: '2', prazo: '', prioridade: 'Baixa', status: 'Na fila', ordem: 4, impressora: 'A1 Mini', horas: 4.5, foto: false, obs: '' }
+  ]
+};
+function demo(q) {
+  var rank = { Alta: 0, Normal: 1, Baixa: 2 }, ativos, i, p, a, hd = {}, man = [];
+  function ordenados() {
+    var l = [], j;
+    for (j = 0; j < DEMO.pedidos.length; j++) { if (DEMO.pedidos[j].status !== 'Entregue') { l.push(DEMO.pedidos[j]); } }
+    l.sort(function (x, y) { return rank[x.prioridade] !== rank[y.prioridade] ? rank[x.prioridade] - rank[y.prioridade] : x.ordem - y.ordem; });
+    return l;
+  }
+  function achar(id) { for (var j = 0; j < DEMO.pedidos.length; j++) { if (String(DEMO.pedidos[j].id) === String(id)) { return DEMO.pedidos[j]; } } return null; }
+  for (i = 0; i < DEMO.impressoras.length; i++) { hd[DEMO.impressoras[i].nome] = DEMO.impressoras[i]; }
+
+  if (q.acao === 'atualizar') {
+    p = achar(q.id);
+    if (q.campo === 'status' && q.valor === 'Pronto' && p.status !== 'Pronto' && p.status !== 'Entregue' && hd[p.impressora]) { hd[p.impressora].horas += p.horas; }
+    p[q.campo] = q.campo === 'horas' ? parseFloat(q.valor) : q.valor;
+    return { ok: true };
+  }
+  if (q.acao === 'mover') {
+    ativos = ordenados();
+    for (i = 0; i < ativos.length; i++) { if (String(ativos[i].id) === String(q.id)) { break; } }
+    a = q.dir === 'cima' ? i - 1 : i + 1;
+    if (a >= 0 && a < ativos.length && ativos[a].prioridade === ativos[i].prioridade) { p = ativos[i].ordem; ativos[i].ordem = ativos[a].ordem; ativos[a].ordem = p; }
+    return { ok: true };
+  }
+  if (q.acao === 'manutencao') {
+    for (i = 0; i < DEMO.manutencao.length; i++) { if (String(DEMO.manutencao[i].linha) === String(q.linha)) { DEMO.manutencao[i].ultima = hd[DEMO.manutencao[i].impressora].horas; } }
+    return { ok: true };
+  }
+  if (q.acao === 'foto') { return { id: q.id, dados: '' }; }
+  if (q.acao === 'umidade') { DEMO.umidade = String(q.valor); DEMO.umidade_em = 'agora'; return { ok: true }; }
+  for (i = 0; i < DEMO.manutencao.length; i++) {
+    a = DEMO.manutencao[i];
+    man.push({ linha: a.linha, impressora: a.impressora, tarefa: a.tarefa, cada: a.cada, falta: a.cada - (hd[a.impressora].horas - a.ultima) });
+  }
+  man.sort(function (x, y) { return x.falta - y.falta; });
+  return JSON.parse(JSON.stringify({ pedidos: ordenados(), impressoras: DEMO.impressoras, manutencao: man, estoque: DEMO.estoque,
+                                     dicas: DEMO.dicas, status: DEMO.status, prioridades: DEMO.prioridades, umidade: DEMO.umidade || null, umidade_em: DEMO.umidade_em || null }));
+}
+
+/* ---------- Partida e rotinas ---------- */
+relogio();
+carregarClima();
+estado.token = lembrar('p3d_token');
+if (LIGADO && !estado.token) { pedirCodigo(); } else { carregar(); }
+setInterval(relogio, 5000);
+setInterval(carregarClima, 30 * 60 * 1000);
+setInterval(function () { if (estado.token || !LIGADO) { carregar(); } }, CONFIG.atualizaSegundos * 1000);
+setInterval(function () { estado.dicaN++; dica(); }, CONFIG.trocaDicaSegundos * 1000);
+// Recarrega de madrugada para o Safari antigo não acumular memória.
+setInterval(function () {
+  var d = new Date();
+  if (d.getHours() === 4 && d.getMinutes() < 5 && estado.aberto === null) { location.reload(); }
+}, 5 * 60 * 1000);
+</script>
+</body>
+</html>

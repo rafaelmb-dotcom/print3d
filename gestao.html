@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Gestão · Imprima Aí 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: #10151c; color: #eef2f6;
+         font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 15px; }
+  .caixa { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 14px; }
+  .sub { color: #6f8196; font-size: 14px; margin: 0 0 14px; line-height: 1.5; }
+  #abas { margin-bottom: 16px; }
+  .aba { display: inline-block; padding: 9px 16px; margin: 0 6px 6px 0; border-radius: 10px; background: #1a222d; cursor: pointer; }
+  .aba.ativa { background: #ffd479; color: #10151c; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: #6f8196; text-transform: uppercase; letter-spacing: 1px; padding: 6px 6px; font-weight: 600; }
+  td { padding: 4px 6px; vertical-align: top; }
+  tr.novo td { padding-bottom: 14px; }
+  input, select, textarea { width: 100%; padding: 8px 9px; font-size: 14px; color: #eef2f6; background: #1a222d;
+          border: 1px solid #2c3948; border-radius: 8px; font-family: inherit; }
+  textarea { min-height: 38px; resize: vertical; }
+  input.curto { width: 90px; }
+  button { padding: 8px 12px; font-size: 14px; border: 0; border-radius: 8px; background: #232e3c; color: #cfd9e3; cursor: pointer; white-space: nowrap; }
+  button.ok { background: #ffd479; color: #10151c; font-weight: 600; }
+  button.perigo { background: #3d1d1d; color: #ff9b9b; }
+  .acoes { white-space: nowrap; width: 1%; }
+  .fixo { color: #9fb0c2; white-space: nowrap; padding-top: 12px; }
+  .amostra { display: inline-block; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #3a4757; vertical-align: middle; margin-top: 6px; }
+  #msg { position: fixed; right: 20px; bottom: 20px; padding: 12px 16px; border-radius: 10px; display: none; max-width: 420px; }
+  #msg.ok { display: block; background: #173826; color: #8fe0ae; }
+  #msg.erro { display: block; background: #3d1d1d; color: #ff9b9b; }
+  .cartao { background: #1a222d; border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; max-width: 640px; }
+  .cartao label { display: block; color: #9fb0c2; font-size: 13px; margin: 10px 0 5px; }
+  .cartao input { background: #10151c; }
+  a { color: #7fc4ff; word-break: break-all; }
+  #entrada { max-width: 420px; display: none; }
+</style>
+</head>
+<body>
+<div class="caixa">
+  <div id="entrada">
+    <h1>Gestão · Imprima Aí 3D</h1>
+    <p class="sub">Digite o código do painel. Ele fica salvo neste computador.</p>
+    <input id="codigo" type="text" autocomplete="off" placeholder="Código do painel">
+    <p><button id="entrar" class="ok">Entrar</button></p>
+    <p id="msgEntrada" class="sub" style="color:#ff9b9b"></p>
+  </div>
+  <div id="app" style="display:none">
+    <h1>Gestão · Imprima Aí 3D</h1>
+    <div id="abas"></div>
+    <div id="conteudo"></div>
+  </div>
+</div>
+<div id="msg"></div>
+
+<script src="config.js"></script>
+<script>
+  var codigo = '', dados = null, aba = 'estoque';
+  var CORES = { preto: '#111111', branco: '#f5f5f5', cinza: '#8a8f98', prata: '#c0c5cc', vermelho: '#d63333',
+    azul: '#1f6fd6', verde: '#2fa84f', amarelo: '#f2c81d', laranja: '#f28a1d', rosa: '#f07ab0', roxo: '#7d4fd1',
+    marrom: '#7a4a2a', dourado: '#c9a227', bege: '#d9c7a3', transparente: '#dfe9f0', natural: '#e8e1cf' };
+  var ABAS = [['estoque', 'Estoque'], ['pedidos', 'Pedidos'], ['manutencao', 'Manutenção'],
+              ['impressoras', 'Impressoras'], ['dicas', 'Dicas'], ['acesso', 'Acesso e links']];
+  // [campo, rótulo, tipo]
+  var DEF = {
+    estoque: { ajuda: 'Cores que aparecem no painel, agrupadas por tipo. O campo Hex é opcional: sem ele, a cor é deduzida do nome.',
+      campos: [['tipo', 'Tipo', 'texto'], ['cor', 'Cor', 'texto'], ['hex', 'Hex', 'curto'], ['rolos', 'Rolos', 'numero'], ['obs', 'Observação', 'texto']] },
+    manutencao: { ajuda: 'A contagem usa as horas de uso da impressora. "Feita com" é a leitura de horas da impressora na última vez que a tarefa foi feita.',
+      campos: [['impressora', 'Impressora', 'impressora'], ['tarefa', 'Tarefa', 'texto'], ['cada_horas', 'A cada (h)', 'numero'], ['feita_horas', 'Feita com (h)', 'numero']] },
+    impressoras: { ajuda: 'As horas sobem sozinhas quando um pedido é marcado como Pronto. Ajuste aqui para acertar com o contador real da máquina.',
+      campos: [['nome', 'Nome', 'texto'], ['horas', 'Horas de uso', 'numero']] },
+    dicas: { ajuda: 'Frases que se alternam no rodapé do painel.', campos: [['texto', 'Dica', 'longo']] },
+    pedidos: { ajuda: 'Correção dos dados de um pedido. Situação, prioridade, impressora e horas são alteradas pelo painel. Para lançar um pedido novo, use a tela de pedidos.',
+      semNovo: true,
+      campos: [['cliente', 'Cliente', 'texto'], ['descricao', 'Descrição', 'longo'], ['material', 'Material / cor', 'texto'],
+               ['qtd', 'Qtd', 'curto'], ['prazo', 'Prazo', 'data'], ['obs', 'Observações', 'longo']] }
+  };
+
+  function el(id) { return document.getElementById(id); }
+  function texto(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lembrar(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  var tempo = null;
+  function aviso(tipo, t) {
+    el('msg').className = tipo; el('msg').textContent = t;
+    clearTimeout(tempo); tempo = setTimeout(function () { el('msg').className = ''; }, 3500);
+  }
+  function corDe(linha) {
+    if (/^#[0-9a-fA-F]{3,8}$/.test(linha.hex || '')) { return linha.hex; }
+    return CORES[String(linha.cor || '').toLowerCase().split(' ')[0]] || '#5b6877';
+  }
+
+  function campoHtml(def, valor) {
+    var nome = def[0], tipo = def[2], v = texto(valor == null ? '' : valor), h, i;
+    if (tipo === 'impressora') {
+      h = '<select data-c="' + nome + '">';
+      for (i = 0; i < dados.impressoras.length; i++) {
+        h += '<option' + (dados.impressoras[i].nome === valor ? ' selected' : '') + '>' + texto(dados.impressoras[i].nome) + '</option>';
+      }
+      return h + '</select>';
+    }
+    if (tipo === 'longo') { return '<textarea data-c="' + nome + '">' + v + '</textarea>'; }
+    if (tipo === 'numero') { return '<input class="curto" type="number" step="any" data-c="' + nome + '" value="' + v + '">'; }
+    if (tipo === 'data') { return '<input type="date" data-c="' + nome + '" value="' + v + '">'; }
+    return '<input' + (tipo === 'curto' ? ' class="curto"' : '') + ' data-c="' + nome + '" value="' + v + '">';
+  }
+
+  function desenhar() {
+    var h = '', i, j, def, linhas, l;
+    for (i = 0; i < ABAS.length; i++) {
+      h += '<div class="aba' + (ABAS[i][0] === aba ? ' ativa' : '') + '" data-aba="' + ABAS[i][0] + '">' + ABAS[i][1] + '</div>';
+    }
+    el('abas').innerHTML = h;
+
+    if (aba === 'acesso') { desenharAcesso(); return; }
+    def = DEF[aba]; linhas = dados[aba];
+    h = '<p class="sub">' + def.ajuda + '</p><table><tr>' + (aba === 'pedidos' ? '<th>Nº</th><th>Situação</th>' : '') + (aba === 'estoque' ? '<th></th>' : '');
+    for (j = 0; j < def.campos.length; j++) { h += '<th>' + def.campos[j][1] + '</th>'; }
+    h += '<th></th></tr>';
+    if (!def.semNovo) {
+      h += '<tr class="novo" data-id="">' + (aba === 'estoque' ? '<td></td>' : '');
+      for (j = 0; j < def.campos.length; j++) { h += '<td>' + campoHtml(def.campos[j], def.campos[j][0] === 'rolos' ? 1 : '') + '</td>'; }
+      h += '<td class="acoes"><button class="ok" data-salvar="1">Adicionar</button></td></tr>';
+    }
+    for (i = 0; i < linhas.length; i++) {
+      l = linhas[i];
+      h += '<tr data-id="' + l.id + '">' +
+        (aba === 'pedidos' ? '<td class="fixo">#' + l.id + '<br>' + texto(l.criado) + '</td><td class="fixo">' + texto(l.status) + '<br>' + texto(l.prioridade) + '</td>' : '') +
+        (aba === 'estoque' ? '<td><span class="amostra" style="background:' + corDe(l) + '"></span></td>' : '');
+      for (j = 0; j < def.campos.length; j++) { h += '<td>' + campoHtml(def.campos[j], l[def.campos[j][0]]) + '</td>'; }
+      h += '<td class="acoes"><button data-salvar="1">Salvar</button> <button class="perigo" data-excluir="1">Excluir</button></td></tr>';
+    }
+    h += '</table>';
+    if (!linhas.length) { h += '<p class="sub" style="margin-top:14px">Nada cadastrado ainda.</p>'; }
+    el('conteudo').innerHTML = h;
+  }
+
+  function desenharAcesso() {
+    var base = location.href.replace(/[^\/]*$/, ''), c = dados.codigos;
+    el('conteudo').innerHTML =
+      '<div class="cartao"><b>Painel do iPad</b><p class="sub">Abra no Safari do iPad e digite o código do painel uma vez.</p>' +
+      '<a href="' + base + 'painel.html">' + base + 'painel.html</a></div>' +
+      '<div class="cartao"><b>Tela de pedidos</b><p class="sub">Envie este link a quem lança pedidos. Ele já leva o código de pedidos embutido.</p>' +
+      '<a href="' + base + 'pedidos.html?c=' + encodeURIComponent(c.pedido) + '">' + base + 'pedidos.html?c=' + texto(c.pedido) + '</a></div>' +
+      '<div class="cartao"><b>Códigos de acesso</b><p class="sub">O código do painel dá acesso total (painel e gestão). O de pedidos só lança e acompanha pedidos. Ao trocar, os aparelhos pedem o código novo.</p>' +
+      '<label>Código do painel (mínimo 6 caracteres)</label><input id="cPainel" value="' + texto(c.painel) + '">' +
+      '<label>Código de pedidos (mínimo 4 caracteres)</label><input id="cPedido" value="' + texto(c.pedido) + '">' +
+      '<p><button class="ok" id="trocar">Salvar códigos</button></p></div>';
+  }
+
+  function carregar(aoFalhar) {
+    p3dRpc('p3d_gestao', { p_codigo: codigo }, function (r) {
+      if (!r) { aviso('erro', 'Sem conexão com o banco.'); return; }
+      if (r.erro) { if (aoFalhar) { aoFalhar(r.erro === 'token' ? 'Código não aceito.' : r.erro); } else { aviso('erro', r.erro); } return; }
+      dados = r;
+      el('entrada').style.display = 'none'; el('app').style.display = 'block';
+      desenhar();
+    });
+  }
+  function entrar(valor) {
+    codigo = valor.replace(/^\s+|\s+$/g, '');
+    if (!codigo) { el('entrada').style.display = 'block'; return; }
+    guardar('p3d_token', codigo);
+    carregar(function (erro) {
+      el('entrada').style.display = 'block'; el('app').style.display = 'none';
+      el('msgEntrada').textContent = erro;
+    });
+  }
+
+  document.body.addEventListener('click', function (e) {
+    var t = e.target, tr, campos, i, obj, novoPainel;
+    if (t.getAttribute('data-aba')) { aba = t.getAttribute('data-aba'); desenhar(); return; }
+    if (t.id === 'entrar') { entrar(el('codigo').value); return; }
+    if (t.id === 'trocar') {
+      novoPainel = el('cPainel').value.replace(/^\s+|\s+$/g, '');
+      p3dRpc('p3d_salvar', { p_codigo: codigo, p_tabela: 'codigos', p_dados: { painel: novoPainel, pedido: el('cPedido').value.replace(/^\s+|\s+$/g, '') } }, function (r) {
+        if (!r || r.erro) { aviso('erro', r ? r.erro : 'Sem conexão.'); return; }
+        codigo = novoPainel; guardar('p3d_token', codigo); aviso('ok', 'Códigos atualizados.'); carregar();
+      });
+      return;
+    }
+    if (t.getAttribute('data-salvar') || t.getAttribute('data-excluir')) {
+      tr = t.parentNode.parentNode;
+      if (t.getAttribute('data-excluir')) {
+        if (!confirm('Excluir este item? Não dá para desfazer.')) { return; }
+        p3dRpc('p3d_excluir', { p_codigo: codigo, p_tabela: aba, p_id: +tr.getAttribute('data-id') }, function (r) {
+          if (!r || r.erro) { aviso('erro', r ? r.erro : 'Sem conexão.'); return; }
+          aviso('ok', 'Excluído.'); carregar();
+        });
+        return;
+      }
+      campos = tr.querySelectorAll('[data-c]'); obj = { id: tr.getAttribute('data-id') };
+      for (i = 0; i < campos.length; i++) { obj[campos[i].getAttribute('data-c')] = campos[i].value; }
+      p3dRpc('p3d_salvar', { p_codigo: codigo, p_tabela: aba, p_dados: obj }, function (r) {
+        if (!r || r.erro) { aviso('erro', r ? 'Não gravou: ' + r.erro : 'Sem conexão.'); return; }
+        aviso('ok', 'Gravado.'); carregar();
+      });
+    }
+  });
+
+  entrar(lembrar('p3d_token'));
+</script>
+</body>
+</html>
