@@ -594,7 +594,7 @@ function demo(q) {
 }
 
 /* ---------- Erros aparecem na tela (o iPad não tem console à mão) ---------- */
-var VERSAO = 'v8';
+var VERSAO = 'v9';
 window.onerror = function (msg, arq, linha) {
   el('aviso').innerHTML = 'Erro (' + VERSAO + '): ' + texto(msg) + ' · linha ' + linha;
   return false;
@@ -616,7 +616,7 @@ setInterval(function () { estado.dicaN++; dica(); }, CONFIG.trocaDicaSegundos * 
 function recarregar() {
   location.replace(location.pathname + '?' + (estado.token ? 'c=' + encodeURIComponent(estado.token) + '&' : '') + 'r=' + new Date().getTime());
 }
-// Atualização sozinha: a cada 5 minutos confere se saiu versão nova do painel e, se saiu, recarrega.
+// Atualização sozinha: a cada minuto confere se saiu versão nova do painel e, se saiu, recarrega.
 function conferirVersao() {
   var x = new XMLHttpRequest();
   x.open('GET', 'versao.txt?t=' + new Date().getTime(), true);
@@ -631,7 +631,7 @@ function conferirVersao() {
   };
   x.send();
 }
-if (LIGADO) { setInterval(conferirVersao, 5 * 60 * 1000); setTimeout(conferirVersao, 20000); }
+if (LIGADO) { setInterval(conferirVersao, 60 * 1000); setTimeout(conferirVersao, 20000); }
 // Recarrega de madrugada para o Safari antigo não acumular memória.
 setInterval(function () {
   var d = new Date();
