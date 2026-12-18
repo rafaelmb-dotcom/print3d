@@ -110,7 +110,9 @@
   .bt { display: inline-block; padding: 10px 14px; margin: 0 6px 6px 0; border-radius: 10px; background: #262f55; font-size: 15px; }
   .bt.ativo { background: #FF7A45; color: #12172a; font-weight: 600; }
   .bt.grande { padding: 14px 22px; font-size: 17px; }
-  #jhoras { display: inline-block; min-width: 74px; font-size: 20px; }
+  #jhoras, .jh { display: inline-block; min-width: 74px; font-size: 20px; }
+  .hl { margin-bottom: 4px; }
+  .hl .nm { display: inline-block; min-width: 92px; font-size: 15px; color: #a4abc4; }
   #jpreco { width: 130px; padding: 10px; font-size: 18px; border-radius: 10px; border: 1px solid #2e3760; background: #12172a; color: #eef0f8;
             margin-right: 8px; vertical-align: top; -webkit-user-select: text; user-select: text; }
   .preco { color: #FF7A45; } .pago { color: #8fe0ae; }
@@ -173,7 +175,7 @@
 </div>
 <div id="fundo"><div id="janela"></div></div>
 
-<script src="config.js?v=7"></script>
+<script src="config.js?v=8"></script>
 <script>
 /* ===================== CONFIGURAÇÃO ===================== */
 var LIGADO = typeof P3D !== 'undefined';   // sem o config.js ao lado, roda em modo demonstração
@@ -201,6 +203,8 @@ var estado = { dados: null, token: '', aberto: null, dicaN: 0, fotos: {}, audios
 function el(id) { return document.getElementById(id); }
 function dois(n) { return (n < 10 ? '0' : '') + n; }
 function texto(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+// Impressoras de um pedido: o campo vem como "A1 + Creator 5".
+function maqs(p) { return p && p.impressora ? String(p.impressora).split(' + ') : []; }
 function horasTxt(h) { return String(Math.round(h * 10) / 10).replace('.', ',') + ' h'; }
 function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 function lembrar(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -291,7 +295,10 @@ function desenhar() {
   // Pedidos
   for (i = 0; i < d.pedidos.length; i++) {
     p = d.pedidos[i];
-    if (p.status === 'Em produção' && p.impressora) { emProd[p.impressora] = '#' + p.id + ' ' + (p.cliente || p.descricao); }
+    if (p.status === 'Em produção') {
+      m = maqs(p);
+      for (c = 0; c < m.length; c++) { emProd[m[c]] = (emProd[m[c]] ? emProd[m[c]] + ' · ' : '') + '#' + p.id + ' ' + (p.cliente || p.descricao); }
+    }
     if (p.prioridade !== grupo) { grupo = p.prioridade; h += '<div class="grupo g-' + texto(grupo) + '">Prioridade ' + texto(grupo.toLowerCase()) + '</div>'; }
     h += '<div class="ped p-' + texto(p.prioridade) + '"><div class="faixa"></div>' +
       '<div class="miolo" data-abrir="' + p.id + '">' +
@@ -377,6 +384,26 @@ function botoes(lista, atual, campo) {
   }
   return h;
 }
+function botoesMaq(nomes, marcadas) {
+  var h = '', i;
+  for (i = 0; i < nomes.length; i++) {
+    h += '<div class="bt' + (marcadas.indexOf(nomes[i]) >= 0 ? ' ativo' : '') + '" data-campo="impressora" data-valor="' + texto(nomes[i]) + '">' + texto(nomes[i]) + '</div>';
+  }
+  return h;
+}
+function passos(maq) {
+  var a = maq ? ' data-maq="' + texto(maq) + '"' : '';
+  return '<div class="bt" data-horas="-0.5"' + a + '>− 0,5</div><span class="jh">' + '%H%' + '</span>' +
+    '<div class="bt" data-horas="0.5"' + a + '>+ 0,5</div><div class="bt" data-horas="1"' + a + '>+ 1</div><div class="bt" data-horas="5"' + a + '>+ 5</div>';
+}
+function horasPedido(p) {
+  var m = maqs(p), hm = p.horas_maq || {}, h = '', i;
+  if (!m.length) { return passos('').replace('%H%', horasTxt(p.horas)); }
+  for (i = 0; i < m.length; i++) {
+    h += '<div class="hl">' + (m.length > 1 ? '<span class="nm">' + texto(m[i]) + '</span>' : '') + passos(m[i]).replace('%H%', horasTxt(+hm[m[i]] || 0)) + '</div>';
+  }
+  return h + (m.length > 1 ? '<div class="rot" style="margin-top:4px">Total do pedido: ' + horasTxt(p.horas) + '</div>' : '');
+}
 function abrirPedido(id) {
   var p = pedido(id), d = estado.dados, nomes = [], i;
   if (!p) { fecharJanela(); return; }
@@ -399,10 +426,9 @@ function abrirPedido(id) {
     '<div id="jacoes">' +
       '<div class="rot">Situação</div>' + botoes(d.status, p.status, 'status') +
       '<div class="rot">Prioridade</div>' + botoes(d.prioridades, p.prioridade, 'prioridade') +
-      '<div class="rot">Impressora</div>' + botoes(nomes, p.impressora, 'impressora') +
-      '<div class="rot">Horas de impressão (somadas à impressora ao marcar Pronto)</div>' +
-      '<div class="bt" data-horas="-0.5">− 0,5</div><span id="jhoras">' + horasTxt(p.horas) + '</span>' +
-      '<div class="bt" data-horas="0.5">+ 0,5</div><div class="bt" data-horas="1">+ 1</div><div class="bt" data-horas="5">+ 5</div>' +
+      '<div class="rot">Impressora (pode marcar mais de uma)</div>' + botoesMaq(nomes, maqs(p)) +
+      '<div class="rot">Horas de impressão' + (maqs(p).length > 1 ? ' em cada máquina' : '') + ' (somadas à impressora ao marcar Pronto)</div>' +
+      horasPedido(p) +
       '<div class="rot">Preço sugerido de venda (R$)' + (p.pago ? ' · pago em ' + texto(p.pago) : ' · ainda não pago') + '</div>' +
       '<input id="jpreco" type="text" inputmode="decimal" autocomplete="off" value="' + (p.preco != null ? String(p.preco).replace('.', ',') : '') + '">' +
       '<div class="bt" data-preco="1">Salvar preço</div>' +
@@ -488,7 +514,11 @@ document.body.addEventListener('click', function (e) {
   }
   if ((n = alvo(e, 'data-horas'))) {
     p = pedido(estado.aberto);
-    if (p) { agir({ acao: 'atualizar', id: p.id, campo: 'horas', valor: Math.max(0, p.horas + parseFloat(n.getAttribute('data-horas'))) }); }
+    if (p) {
+      var mq = n.getAttribute('data-maq'), base = mq ? (+(p.horas_maq || {})[mq] || 0) : p.horas;
+      base = Math.max(0, base + parseFloat(n.getAttribute('data-horas')));
+      agir({ acao: 'atualizar', id: p.id, campo: 'horas', valor: mq ? mq + '=' + base : base });
+    }
     return;
   }
   if (alvo(e, 'data-fechar') || e.target === el('fundo')) { fecharJanela(); }
@@ -498,10 +528,10 @@ document.body.addEventListener('click', function (e) {
 var DEMO = {
   status: ['Novo', 'Orçamento enviado', 'Precisa modelar', 'Na fila', 'Em produção', 'Pronto', 'Entregue'],
   prioridades: ['Alta', 'Normal', 'Baixa'],
-  impressoras: [{ nome: 'A1', horas: 37.5 }, { nome: 'A1 Mini', horas: 12 }],
+  impressoras: [{ nome: 'A1', horas: 37.5 }, { nome: 'Creator 5', horas: 12 }],
   manutencao: [{ linha: 2, impressora: 'A1', tarefa: 'Exemplo: limpar a mesa', cada: 20, ultima: 20 },
                { linha: 3, impressora: 'A1', tarefa: 'Exemplo: lubrificar os eixos', cada: 200, ultima: 0 },
-               { linha: 4, impressora: 'A1 Mini', tarefa: 'Exemplo: limpar a mesa', cada: 20, ultima: 0 }],
+               { linha: 4, impressora: 'Creator 5', tarefa: 'Exemplo: limpar a mesa', cada: 20, ultima: 0 }],
   estoque: [{ tipo: 'PLA', cor: 'Preto', hex: '', rolos: 2 }, { tipo: 'PLA', cor: 'Branco', hex: '', rolos: 1 },
             { tipo: 'PLA', cor: 'Vermelho', hex: '', rolos: 1 }, { tipo: 'PLA', cor: 'Amarelo', hex: '', rolos: 0 },
             { tipo: 'PETG', cor: 'Azul', hex: '', rolos: 1 }, { tipo: 'PETG', cor: 'Transparente', hex: '', rolos: 1 },
@@ -511,7 +541,7 @@ var DEMO = {
     { id: 1, criado: '10/12', solicitante: 'Exemplo', cliente: 'Cliente A', descricao: 'Exemplo: chaveiro com nome, 6 cm', material: 'PLA vermelho', qtd: '10', prazo: '15/12', prioridade: 'Alta', status: 'Em produção', ordem: 1, impressora: 'A1', horas: 3, foto: false, obs: '' },
     { id: 2, criado: '11/12', solicitante: 'Exemplo', cliente: 'Cliente B', descricao: 'Exemplo: suporte de celular personalizado', material: 'PETG azul', qtd: '1', prazo: '18/12', prioridade: 'Normal', status: 'Precisa modelar', ordem: 2, impressora: '', horas: 0, foto: false, obs: 'Logo do cliente na frente' },
     { id: 3, criado: '12/12', solicitante: 'Exemplo', cliente: 'Cliente C', descricao: 'Exemplo: topo de bolo com duas iniciais', material: 'PLA branco', qtd: '1', prazo: '20/12', prioridade: 'Normal', status: 'Orçamento enviado', ordem: 3, impressora: '', horas: 0, foto: false, obs: '' },
-    { id: 4, criado: '12/12', solicitante: 'Exemplo', cliente: '', descricao: 'Exemplo: organizador de gaveta', material: 'PLA preto', qtd: '2', prazo: '', prioridade: 'Baixa', status: 'Na fila', ordem: 4, impressora: 'A1 Mini', horas: 4.5, foto: false, obs: '' }
+    { id: 4, criado: '12/12', solicitante: 'Exemplo', cliente: '', descricao: 'Exemplo: organizador de gaveta', material: 'PLA preto', qtd: '2', prazo: '', prioridade: 'Baixa', status: 'Na fila', ordem: 4, impressora: 'Creator 5', horas: 4.5, foto: false, obs: '' }
   ]
 };
 function demo(q) {
@@ -528,7 +558,17 @@ function demo(q) {
   if (q.acao === 'atualizar') {
     p = achar(q.id);
     if (q.campo === 'status' && q.valor === 'Pronto' && p.status !== 'Pronto' && p.status !== 'Entregue' && hd[p.impressora]) { hd[p.impressora].horas += p.horas; }
-    p[q.campo] = q.campo === 'horas' ? parseFloat(q.valor) : q.valor;
+    if (q.campo === 'impressora') {
+      var ls = maqs(p), ix = ls.indexOf(q.valor), k, tot = 0; p.horas_maq = p.horas_maq || {};
+      if (ix >= 0) { ls.splice(ix, 1); delete p.horas_maq[q.valor]; } else { if (!ls.length && p.horas > 0) { p.horas_maq[q.valor] = p.horas; } ls.push(q.valor); }
+      p.impressora = ls.join(' + ');
+      for (k in p.horas_maq) { if (p.horas_maq.hasOwnProperty(k)) { tot += p.horas_maq[k]; } }
+      if (ls.length) { p.horas = tot; }
+    } else if (q.campo === 'horas') {
+      var sv = String(q.valor), eq = sv.indexOf('='), k2, t2 = 0; p.horas_maq = p.horas_maq || {};
+      if (eq > 0) { p.horas_maq[sv.substring(0, eq)] = parseFloat(sv.substring(eq + 1)); for (k2 in p.horas_maq) { if (p.horas_maq.hasOwnProperty(k2)) { t2 += p.horas_maq[k2]; } } p.horas = t2; }
+      else { p.horas = parseFloat(sv); }
+    } else { p[q.campo] = q.valor; }
     return { ok: true };
   }
   if (q.acao === 'mover') {
@@ -554,7 +594,7 @@ function demo(q) {
 }
 
 /* ---------- Erros aparecem na tela (o iPad não tem console à mão) ---------- */
-var VERSAO = 'v7';
+var VERSAO = 'v8';
 window.onerror = function (msg, arq, linha) {
   el('aviso').innerHTML = 'Erro (' + VERSAO + '): ' + texto(msg) + ' · linha ' + linha;
   return false;
