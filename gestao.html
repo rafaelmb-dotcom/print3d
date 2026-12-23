@@ -68,7 +68,7 @@
     azul: '#1f6fd6', verde: '#2fa84f', amarelo: '#f2c81d', laranja: '#f28a1d', rosa: '#f07ab0', roxo: '#7d4fd1',
     marrom: '#7a4a2a', dourado: '#c9a227', bege: '#d9c7a3', transparente: '#dfe9f0', natural: '#e8e1cf' };
   var ABAS = [['estoque', 'Estoque'], ['pedidos', 'Pedidos'], ['catalogo', 'Catálogo'], ['manutencao', 'Manutenção'],
-              ['impressoras', 'Impressoras'], ['dicas', 'Dicas'], ['acesso', 'Acesso e links']];
+              ['impressoras', 'Impressoras'], ['tags', 'Tags NFC'], ['dicas', 'Dicas'], ['acesso', 'Acesso e links']];
   // [campo, rótulo, tipo]
   var DEF = {
     estoque: { ajuda: 'Cores que aparecem no painel, agrupadas por tipo. O campo Hex é opcional: sem ele, a cor é deduzida do nome.',
@@ -78,6 +78,8 @@
                ['cada_horas', 'ou a cada (h)', 'numero'], ['feita_horas', 'Feita com (h)', 'numero']] },
     impressoras: { ajuda: 'As horas sobem sozinhas quando um pedido é marcado como Pronto. Ajuste aqui para acertar com o contador real da máquina.',
       campos: [['nome', 'Nome', 'texto'], ['horas', 'Horas de uso', 'numero']] },
+    tags: { ajuda: 'Cadastro das tags NFC. Leia a tag no aplicativo NFC Tools do celular e copie aqui o Número serial que ele mostra. Em Uso, diga onde a tag está ou vai ficar (peça, cliente, rolo). Em Link, o endereço gravado nela.',
+      campos: [['serial', 'Número serial', 'texto'], ['nome', 'Nome', 'texto'], ['uso', 'Uso', 'texto'], ['link', 'Link gravado', 'texto'], ['obs', 'Observação', 'texto']] },
     dicas: { ajuda: 'Frases que se alternam no rodapé do painel.', campos: [['texto', 'Dica', 'longo']] },
     pedidos: { ajuda: 'Correção dos dados de um pedido. Situação, prioridade, impressora e horas são alteradas pelo painel. Para lançar um pedido novo, use a tela de pedidos.',
       semNovo: true,
