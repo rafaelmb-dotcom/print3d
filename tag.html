@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Imprima Aí 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&display=swap">
+<style>
+  body { margin: 0; padding: 40px 20px; background: #12172a; color: #eef0f8; text-align: center;
+         font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  h1 { font-family: 'Baloo 2', -apple-system, 'Segoe UI', sans-serif; font-size: 30px; font-weight: 800; margin: 6px 0 22px; }
+  h1 .ai { color: #FF7A45; }
+  .cartao { max-width: 360px; margin: 0 auto 18px; padding: 22px 18px; border-radius: 14px; background: #1c2340; }
+  .nome { font-size: 24px; font-weight: 700; margin: 0 0 8px; }
+  .uso { font-size: 17px; color: #d6daeb; margin: 0; line-height: 1.5; white-space: pre-wrap; }
+  .peq { color: #7f88a8; font-size: 14px; }
+  a { color: #FF7A45; text-decoration: none; }
+</style>
+</head>
+<body>
+  <svg style="width:80px;height:68px" viewBox="150 16 200 170" aria-hidden="true"><path d="M270 30 L330.6 65 L330.6 135 L270 170 L209.4 135 L209.4 65 Z" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"></path><path d="M209.4 65 L270 100 L330.6 65 M270 100 L270 170" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"></path><path d="M165 142 C182 128 196 131 209.4 135 L270 170" fill="none" stroke="#FF7A45" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+  <h1>Imprima <span class="ai">Aí</span> 3D</h1>
+  <div class="cartao"><p class="nome" id="nome">Lendo a tag…</p><p class="uso" id="uso"></p></div>
+  <p class="peq">Instagram: <a href="https://instagram.com/imprimaai.3d">@imprimaai.3d</a></p>
+<script src="config.js?v=6"></script>
+<script>
+  var m = /[?&]s=([^&]+)/.exec(location.search), s = m ? decodeURIComponent(m[1]) : '';
+  function mostrar(n, u) { document.getElementById('nome').textContent = n; document.getElementById('uso').textContent = u || ''; }
+  if (!s) { mostrar('Tag sem identificação', ''); }
+  else {
+    p3dRpc('p3d_tag', { p_serial: s }, function (r) {
+      if (!r) { mostrar('Sem conexão', 'Tente de novo em instantes.'); return; }
+      if (r.erro) { mostrar(r.erro, ''); return; }
+      if (/^https?:\/\//i.test(r.link || '')) { location.replace(r.link); return; }
+      mostrar(r.nome || 'Tag cadastrada', r.uso);
+    });
+  }
+</script>
+</body>
+</html>
